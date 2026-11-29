@@ -262,14 +262,6 @@ function checkBMSHoldsBroken(steps)
 			line = file:GetLine()
 			if file:AtEOF() then break end
 			if string.find(line,"#[0-9][0-9][0-9][56][0-9]:") then
-				local check = line:sub(4):sub(-2)
-				local index = FindInTable(check,lines)
-				if index then
-					table.remove(lines,index)
-				else
-					table.insert(lines,check)
-				end
-
 				line = splitByChunk(line:sub(8),2)
 				for row in ivalues(line) do
 					if row ~= "00" then
