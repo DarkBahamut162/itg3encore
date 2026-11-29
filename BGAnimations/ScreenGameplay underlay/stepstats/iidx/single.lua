@@ -33,9 +33,17 @@ if (players == 1 and size == 2) or players == 2 then
 	if pn == PLAYER_2 then startX = SCREEN_WIDTH - startX end
 else
 	if pn == PLAYER_1 then
-		startX = THEME:GetMetric(Var "LoadingScreen","PlayerP2OnePlayerOneSideX")
+		if size == 2 then
+			startX = THEME:GetMetric(Var "LoadingScreen","PlayerP2OnePlayerOneSideX")
+		else
+			startX = SCREEN_WIDTH
+		end
 	else
-		startX = THEME:GetMetric(Var "LoadingScreen","PlayerP1OnePlayerOneSideX")
+		if size == 2 then
+			startX = THEME:GetMetric(Var "LoadingScreen","PlayerP1OnePlayerOneSideX")
+		else
+			startX = 0
+		end
 	end
 end
 
