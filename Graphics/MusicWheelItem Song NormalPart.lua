@@ -212,6 +212,12 @@ return Def.ActorFrame{
 	Def.Sprite {
 		Texture = "MusicWheelItem _Song NormalPart"..(isFinal() and "Final" or "Normal")
 	},
+	Def.Sprite{
+		Condition=isStepManiaY(),
+		Texture = "MusicWheelItem _Custom NormalPart"..(isFinal() and "Final" or "Normal"),
+		InitCommand=function(self) self:visible(false):diffusealpha(0.85) end,
+		SetCommand=function(self, params) self:visible(params.Song and params.Song:IsRemote() or false) end
+	},
 	Def.ActorFrame{
 		Condition=GAMESTATE:IsHumanPlayer(PLAYER_1),
 		LampsP1,
