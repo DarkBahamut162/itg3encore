@@ -320,7 +320,7 @@ function UpdateInternal3(self,Player)
 		frame:visible(true)
 		joinframe:visible(false)
 		bigframe:visible(true)
-		seltext:visible(true):y(0):valign(0.5)
+		seltext:visible(true):y(0):valign(0.5):maxheight(24)
 		local ind = SCREENMAN:GetTopScreen():GetProfileIndex(Player) + (signin[Player] and 1 or 0)
 		if ind > 0 then
 			if ind <= PROFILEMAN:GetNumLocalProfiles() then
@@ -442,11 +442,6 @@ local InputHandler =function(event)
 					end
 				end
 			elseif event.GameButton == "Start" or event.GameButton == "Center" then
-				if signin[event.PlayerNumber] then
-					SCREENMAN:SystemMessage("Feature not implemented yet for this theme!\nContact StepManiaY Team for support!")
-					SOUND:PlayOnce( THEME:GetPathS( 'MemoryCardManager', "error" ) )
-					return
-				end
 				if not selected then
 					MESSAGEMAN:Broadcast("Selected"..pname(event.PlayerNumber))
 					selected = SCREENMAN:GetTopScreen():GetProfileIndex(event.PlayerNumber)
@@ -464,6 +459,7 @@ local InputHandler =function(event)
 				end
 				ready[event.PlayerNumber] = true
 				if AllPlayersReady() then
+					if signin[PLAYER_1] or signin[PLAYER_2] then SCREENMAN:GetTopScreen():SetNextScreenName("ScreenStepManiaYSignIn") end
 					for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
 						if inSessionProfileSwitch and SCREENMAN:GetTopScreen():GetProfileIndex(pn) == -1 then
 							PREFSMAN:SetPreference("DefaultLocalProfileID"..pname(pn),"")
