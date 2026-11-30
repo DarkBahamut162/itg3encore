@@ -293,16 +293,10 @@ function SummaryBackupCheck()
 	if SummaryAdjust > 0 then return true else return false end
 end
 
-local ProfileSlot = {
-	[PLAYER_1] = "ProfileSlot_Player1",
-	[PLAYER_2] = "ProfileSlot_Player2"
-}
-
 function PacemakerLoad(player)
 	if UsesStepCache() then
 		if not player then return false end
-		if not ProfileSlot[player] then return false end
-		local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 		if not dir or #dir == 0 then return false end
 		local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 		local path = dir.."Pacemaker/"..category..".ini"
@@ -340,8 +334,7 @@ end
 function PacemakerSave(player)
 	if UsesStepCache() then
 		if not player then return end
-		if not ProfileSlot[player] then return end
-		local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 		local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 		local path = dir.."/Pacemaker/"..category..".ini"
 
@@ -416,8 +409,7 @@ end
 
 function WIFE3Load(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/WIFE3/"..category..".ini"
@@ -431,8 +423,7 @@ end
 
 function WIFE3Save(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/WIFE3/"..category..".ini"
 
@@ -444,8 +435,7 @@ end
 
 function FAplusLoad(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/FAplus/"..category..".ini"
@@ -459,8 +449,7 @@ end
 
 function FAplusSave(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/FAplus/"..category..".ini"
 
@@ -472,8 +461,7 @@ end
 
 function IIDXClearLoad(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/IIDXClear/"..category..".ini"
@@ -487,8 +475,7 @@ end
 
 function IIDXClearSave(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/IIDXClear/"..category..".ini"
 

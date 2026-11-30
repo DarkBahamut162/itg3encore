@@ -1,9 +1,3 @@
-local ProfileSlot = {
-    [PLAYER_1] = "ProfileSlot_Player1",
-    [PLAYER_2] = "ProfileSlot_Player2",
-    ["Machine"] = "ProfileSlot_Machine",
-}
-
 local SLFavorites = SLFavorites or {}
 local OFFavorites = OFFavorites or {}
 
@@ -58,11 +52,11 @@ local function strPlainText(strText)
 end
 
 local function getSLFavoritesPath(player)
-    return PROFILEMAN:GetProfileDir(ProfileSlot[player]) .. "favorites.txt"
+    return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)).."favorites.txt"
 end
 
 local function getOFFavoritesPath(player)
-    return PROFILEMAN:GetProfileDir(ProfileSlot[player]) .. "Stats.xml"
+    return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)).."Stats.xml"
 end
 
 local function SLCombine()

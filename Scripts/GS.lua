@@ -302,16 +302,9 @@ function NewSessionRequestProcessor(res)
 	MESSAGEMAN:Broadcast("GrooveStatsUpdate")
 end
 
-
-local ProfileSlot = {
-    [PLAYER_1] = "ProfileSlot_Player1",
-    [PLAYER_2] = "ProfileSlot_Player2"
-}
-
 function LoadGrooveStatsIni(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local path = dir .. "GrooveStats.ini"
     if not GS[player] then GS[player] = {} end
@@ -359,9 +352,8 @@ end
 
 function SaveGrooveStatsIni(player)
 	if not player then return end
-	if not ProfileSlot[player] then return end
 
-	local dir = PROFILEMAN:GetProfileDir(ProfileSlot[player])
+	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return "" end
 
 	local path = dir .. "GrooveStats.ini"

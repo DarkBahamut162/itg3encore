@@ -36,17 +36,11 @@ flareColor = {
 }
 flareName = {'I','II','III','IV','V','VI','VII','VIII','IX','X'}
 
-local ProfileSlot = {
-    [PLAYER_1] = "ProfileSlot_Player1",
-    [PLAYER_2] = "ProfileSlot_Player2",
-    ["Machine"] = "ProfileSlot_Machine",
-}
-
 local Flares = {}
 
 local function getFlaresPath(player)
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-    return PROFILEMAN:GetProfileDir(ProfileSlot[player]).."/Flares/"..category..".ini"
+    return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)).."/Flares/"..category..".ini"
 end
 
 local function FlareGroup(Song)

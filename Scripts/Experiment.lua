@@ -1,8 +1,3 @@
-local ProfileSlot = {
-    [PLAYER_1] = "ProfileSlot_Player1",
-    [PLAYER_2] = "ProfileSlot_Player2"
-}
-
 local DATA = DATA or { [PLAYER_1] = {}, [PLAYER_2] = {} }
 local category = nil
 
@@ -26,7 +21,7 @@ function ResetData()
 end
 
 local function GetDataPath(player)
-    return PROFILEMAN:GetProfileDir(ProfileSlot[player]) .. "DATA.ini"
+    return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)) .. "DATA.ini"
 end
 
 function LoadData(player)
