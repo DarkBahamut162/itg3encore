@@ -30,6 +30,22 @@ function isGrooveStats(pn)
 	return ThemePrefs.Get("EnableGrooveStats") and GS and GS.IsConnected and GS[pn] and GS[pn].ApiKey ~= ""
 end
 
+function GrooveStatsCheck(path)
+	if path and FILEMAN:DoesFileExist(path) then
+		local contents = IniFile.ReadFile(path)
+		GS_ = {}
+		for k,v in pairs(contents["GrooveStats"]) do
+			if k == "ApiKey" then
+				if string.len(v) ~= 64 then return false end
+			elseif k == "IsPadPlayer" then
+				if v == 1 then else return false end
+			end
+		end
+		return true
+	end
+	return false
+end
+
 function RequestResponseActor_SM(name, timeout)
     local timeout = clamp(timeout, 1.0, 59.0)
     local path_prefix = "/Save/GrooveStats/"

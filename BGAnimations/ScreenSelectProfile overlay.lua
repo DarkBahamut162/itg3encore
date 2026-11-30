@@ -289,22 +289,6 @@ function LoadPlayerStuff(Player)
 	}
 end
 
-local function GrooveStatsCheck(path)
-	if path and FILEMAN:DoesFileExist(path) then
-		local contents = IniFile.ReadFile(path)
-		GS_ = {}
-		for k,v in pairs(contents["GrooveStats"]) do
-			if k == "ApiKey" then
-				if string.len(v) ~= 64 then return false end
-			elseif k == "IsPadPlayer" then
-				if v == 1 then else return false end
-			end
-		end
-		return true
-	end
-	return false
-end
-
 function UpdateInternal3(self,Player)
 	local pn = (Player == PLAYER_1) and 1 or 2
 	local frame = self:GetChild(string.format('P%uFrame',pn))
