@@ -90,26 +90,28 @@ else
 	end
 end
 
-
-local showData = showData or {
-	[PLAYER_1] = false,
-	[PLAYER_2] = false
-}
+local showData = showData or {[PLAYER_1]=false,[PLAYER_2]=false}
 
 local function CreditsText(pn)
-	local text = Def.BitmapText {
-		File = THEME:GetPathF(Var "LoadingScreen", "credits"),
-		InitCommand=function(self)
-			self:name("Credits"..PlayerNumberToString(pn))
-			ActorUtil.LoadAllCommandsAndSetXY(self,Var "LoadingScreen")
-		end,
-		ForceUpdateMessageCommand=function(self) self:queuecommand("UpdateText") end,
-		UpdateTextCommand=function(self)
-			local str = ScreenSystemLayerHelpers.GetCreditsMessage(pn)
-			if PROFILEMAN:IsPersistentProfile(pn) then
-				local data = nil
-				if str == "" then str = "PLAYER "..(pn == PLAYER_1 and "1" or "2") end
-				if showData[pn] then
+	local text = Def.ActorFrame{
+		Def.BitmapText {
+			File = THEME:GetPathF(Var "LoadingScreen", "credits"),
+			InitCommand=function(self)
+				self:name("Credits"..PlayerNumberToString(pn))
+				ActorUtil.LoadAllCommandsAndSetXY(self,Var "LoadingScreen")
+			end,
+			ForceUpdateMessageCommand=function(self) self:queuecommand("UpdateText") end,
+			UpdateTextCommand=function(self)
+				local str = ScreenSystemLayerHelpers.GetCreditsMessage(pn)
+				if ThemePrefs.Get("EnableGrooveStats") then MESSAGEMAN:Broadcast("GrooveStatsUpdate") end
+				if PROFILEMAN:IsPersistentProfile(pn) then
+					local data = nil
+					if isStepManiaY() and STEPMANIAY:IsSignedIn(pn) then
+						MESSAGEMAN:Broadcast("SMY"..pname(pn).."Visible",{COLOR=STEPMANIAY:IsOnline() and Color("Green") or Color("Red")})
+					else
+						MESSAGEMAN:Broadcast("SMY"..pname(pn).."Invisible")
+					end
+					if str == "" then str = "PLAYER "..(pn == PLAYER_1 and "1" or "2") end
 					if isStepManiaY() then
 						local screen = SCREENMAN:GetTopScreen():GetName()
 						if string.find(screen:lower(),"evaluation") then
@@ -117,37 +119,72 @@ local function CreditsText(pn)
 							return
 						end
 					end
-					data = GetData(pn)
-					self:settext("LV"..data["LV"].." | EXP "..data["EXP"].."\n"..str):vertspacing(-8)
+					if showData[pn] then
+						data = GetData(pn)
+						self:settext("LV"..data["LV"].." | EXP "..data["EXP"].."\n"..str):vertspacing(-8)
+					else
+						self:settext(str)
+					end
 				else
 					self:settext(str)
+					if isStepManiaY() then MESSAGEMAN:Broadcast("SMY"..pname(pn).."Invisible") end
 				end
-			else
-				self:settext(str)
-			end
-		end,
-		EnablePlayerStatsMessageCommand=function(self,param)
-			if param.PLAYER and self:GetName() == "Credits"..pname(param.PLAYER) then
-				if not showData[pn] and PROFILEMAN:IsPersistentProfile(pn) then showData[pn] = true end
-				self:queuecommand("UpdateText")
-			end
-		end,
-		DisablePlayerStatsMessageCommand=function(self,param)
-			if param.PLAYER and self:GetName() == "Credits"..pname(param.PLAYER) then
-				if showData[pn] then showData[pn] = false end
-				self:queuecommand("UpdateText")
-			end
-		end,
-		UpdateVisibleCommand=function(self)
-			local screen = SCREENMAN:GetTopScreen()
-			local bShow = true
-			if screen then
-				local sClass = screen:GetName()
-				bShow = THEME:GetMetric(sClass,"ShowCreditDisplay")
-			end
+			end,
+			EnablePlayerStatsMessageCommand=function(self,param)
+				if param.PLAYER and self:GetName() == "Credits"..pname(param.PLAYER) then
+					if not showData[pn] and PROFILEMAN:IsPersistentProfile(pn) then showData[pn] = true end
+					self:queuecommand("UpdateText")
+				end
+			end,
+			DisablePlayerStatsMessageCommand=function(self,param)
+				if param.PLAYER and self:GetName() == "Credits"..pname(param.PLAYER) then
+					if showData[pn] then showData[pn] = false end
+					self:queuecommand("UpdateText")
+				end
+			end,
+			UpdateVisibleCommand=function(self)
+				local screen = SCREENMAN:GetTopScreen()
+				local bShow = true
+				if screen then
+					local sClass = screen:GetName()
+					bShow = THEME:GetMetric(sClass,"ShowCreditDisplay")
+				end
 
-			self:visible(bShow)
-		end
+				self:visible(bShow)
+			end
+		},
+		Def.Sprite {
+			Name="SMY"..pname(pn),
+			Texture=THEME:GetPathG("SMY","Online"),
+			InitCommand=function(self)
+				self:name("OnlineSMY"..PlayerNumberToString(pn))
+				ActorUtil.LoadAllCommandsAndSetXY(self,Var "LoadingScreen")
+			end,
+			BeginCommand=function(self) self:halign(pn==PLAYER_1 and 1 or 0):setsize(17,17):valign(0.8):visible(false) end,
+			["SMY"..pname(pn).."VisibleMessageCommand"]=function(self,param) self:visible(true):diffuse(param.COLOR) end,
+			["SMY"..pname(pn).."InvisibleMessageCommand"]=function(self) self:visible(false) end,
+		},
+		Def.Sprite {
+			Name="GS"..pname(pn),
+			Texture=THEME:GetPathG("GS","White"),
+			InitCommand=function(self)
+				self:name("OnlineGS"..PlayerNumberToString(pn))
+				ActorUtil.LoadAllCommandsAndSetXY(self,Var "LoadingScreen")
+			end,
+			BeginCommand=function(self) self:halign(pn==PLAYER_1 and 1 or 0):setsize(20,20):valign(0.75):visible(false) end,
+			GrooveStatsUpdateMessageCommand=function(self)
+				if isGrooveStats(pn) then
+					local visible = false
+					if PROFILEMAN:IsPersistentProfile(pn) then
+						self:visible(GrooveStatsCheck(PROFILEMAN:GetProfileDir("ProfileSlot_Player"..pn:sub(-1)).."/GrooveStats.ini")):diffuse(GS.IsConnected and Color("Green") or Color("Red"))
+					else
+						self:visible(false)
+					end
+				else
+					self:visible(false)
+				end
+			end
+		}
 	}
 	return text
 end
