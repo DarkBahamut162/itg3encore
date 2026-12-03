@@ -386,16 +386,17 @@ function PreparePacemaker(pn)
 								end
 
 								SPS = math.floor(SPS)
-								PaceMaker[pn][category][math.floor(SPS)]=PaceMaker[pn][category][math.floor(SPS)] or {}
-
-								if highscore:GetPercentDP() > 0.5 then
-									local songDir = songs[s]:GetSongDir()
-									local arr = split("/",songDir)
-									local difficulty = ToEnumShortString(steps[ss]:GetDifficulty())
-									local identifier = steps[ss]:GetHash()
-									if identifier == 0 then identifier = steps[ss]:GetMeter() end
-									songDir = arr[4].."/"..difficulty.."/"..identifier
-									PaceMaker[pn][category][math.floor(SPS)][arr[3].."/"..songDir] = highscore:GetPercentDP()
+								if PaceMaker[pn] and PaceMaker[pn][category] then
+									PaceMaker[pn][category][math.floor(SPS)]=PaceMaker[pn][category][math.floor(SPS)] or {}
+									if highscore:GetPercentDP() > 0.5 then
+										local songDir = songs[s]:GetSongDir()
+										local arr = split("/",songDir)
+										local difficulty = ToEnumShortString(steps[ss]:GetDifficulty())
+										local identifier = steps[ss]:GetHash()
+										if identifier == 0 then identifier = steps[ss]:GetMeter() end
+										songDir = arr[4].."/"..difficulty.."/"..identifier
+										PaceMaker[pn][category][math.floor(SPS)][arr[3].."/"..songDir] = highscore:GetPercentDP()
+									end
 								end
 							end
 						end
