@@ -69,9 +69,14 @@ return Def.ActorFrame{
 		File = "_r bold numbers",
 		Name="Score"..pname(player),
 		InitCommand=function(self)
-			self:diffuse(PlayerColor(player))
+			self:diffuse(PlayerColor(player)):maxwidth(200):maxheight(30)
+			if ThemePrefs.Get("ShowPercentage") then
+				if getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(PLAYER_1) and PLAYER_1 or OtherPlayer[PLAYER_1])) == 2 then else
+					self:halign(1.05):maxwidth(96)
+				end
+			end
 			if isTopScreen("ScreenEvaluationWorkout") or isTopScreen("ScreenEvaluationCourseWorkout") then
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+92*WideScreenDiff()):zoom(2/3*WideScreenDiff()):addy(getenv("SetScoreFA"..pname(player)) and -12*WideScreenDiff() or 0)
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+92*WideScreenDiff()):zoom(2/3*WideScreenDiff()):addy((getenv("SetScoreFA"..pname(player)) or forceFA(player)) and -12*WideScreenDiff() or 0)
 			elseif isTopScreen("ScreenEvaluationRave") then
 				self:x(player == PLAYER_1 and SCREEN_CENTER_X-196*WideScreenDiff() or SCREEN_CENTER_X+196*WideScreenDiff()):y(SCREEN_CENTER_Y+160*WideScreenDiff()):zoom(WideScreenDiff())
 			else
@@ -89,7 +94,7 @@ return Def.ActorFrame{
 					Length = math.max(9-string.len(''..output), 0),
 					Diffuse = PlayerColorSemi(player),
 				})
-				if isTopScreen("ScreenEvaluationWorkout") or isTopScreen("ScreenEvaluationCourseWorkout") then self:zoomx(1/2*WideScreenDiff()) else self:zoomx(8/9*WideScreenDiff()) end
+				if isTopScreen("ScreenEvaluationWorkout") or isTopScreen("ScreenEvaluationCourseWorkout") then self:zoomx(1/2*WideScreenDiff()) end
 			elseif scoreType == 2 then
 				self:settext(FormatPercentScore(DP(player))) -- PERCENT
 			elseif scoreType == 3 then

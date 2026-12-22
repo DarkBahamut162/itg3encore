@@ -386,7 +386,6 @@ local states = {
 	["StageAward_FullComboW1"]		= 8
 }
 
-
 if ThemePrefs.Get("ShowPackClears") and not courseMode then
 	t[#t+1] = Def.ActorFrame {
 		InitCommand=function(self) self:x(SCREEN_CENTER_X+132*WideScreenDiff()):y(SCREEN_CENTER_Y+12*WideScreenDiff()):zoom(0.5*WideScreenDiff()) end,
@@ -404,7 +403,6 @@ if ThemePrefs.Get("ShowPackClears") and not courseMode then
 					if topScreen then
 						local wheel = topScreen.GetMusicWheel and topScreen:GetMusicWheel() or nil
 						if wheel then
-							local songs = SONGMAN:GetSongsInGroup(wheel:GetSelectedSection())
 							local stepsType = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 							local songsTotal = 0
 							local songsCleared = {}
@@ -418,46 +416,57 @@ if ThemePrefs.Get("ShowPackClears") and not courseMode then
 								[PLAYER_1]={},
 								[PLAYER_2]={}
 							}
+							local songs = {}
+
+							if ToEnumShortString(wheel:GetSelectedType()) == "ParentSection" then
+								local selection = wheel:GetSelectedSection()
+								local packs = SERIES and SERIES[selection] or {}
+								for pack in ivalues(packs) do
+									for song in ivalues(SONGMAN:GetSongsInGroup(pack)) do
+										songs[#songs + 1] = song
+									end
+								end
+							else
+								songs = SONGMAN:GetSongsInGroup(wheel:GetSelectedSection())
+							end
 							for s=1,#songs do
-								if UNLOCKMAN:IsSongLocked(songs[s]) == 0 then
+								if UNLOCKMAN:IsSongLocked(songs[s]) == 0 and songs[s]:HasStepsType(stepsType) then
+									songsTotal = songsTotal + 1
 									local currentSongCleared = {}
 									local currentSongClearedCheck = {}
-									if songs[s]:HasStepsType(stepsType) then
-										songsTotal = songsTotal + 1
-										local steps = songs[s]:GetStepsByStepsType(stepsType)
-										for ss=1,#steps do
-											stepsTotal = stepsTotal + 1
-											for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
-												local grade = false
-												local level = 0
-												local profile = PROFILEMAN:GetProfile(pn):GetHighScoreList(songs[s],steps[ss]):GetHighScores()
-												if #profile > 0 then
-													for place,highscore in pairs(profile) do
-														if not grade then
-															grades[pn][highscore:GetGrade()] = (grades[pn][highscore:GetGrade()] or 0) + 1
-															currentSongClearedCheck[pn]=currentSongClearedCheck[pn] or highscore:GetGrade()~="Grade_Failed"
-															grade = true
-														end
-														if not ThemePrefs.Get("ShowLamps") then break end
-														if level <= 0 then 
-															if highscore:GetGrade() ~= "Grade_Failed" then level = 1 elseif level <= 0 then level = -1 end
-														end
-														local stageAward = highscore:GetStageAward()
-														if states[stageAward] then
-															if states[stageAward] > level then level = states[stageAward] end
-														end
+									local steps = songs[s]:GetStepsByStepsType(stepsType)
+									for ss=1,#steps do
+										stepsTotal = stepsTotal + 1
+										for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
+											local grade = false
+											local level = 0
+											local profile = PROFILEMAN:GetProfile(pn):GetHighScoreList(songs[s],steps[ss]):GetHighScores()
+											if #profile > 0 then
+												for place,highscore in pairs(profile) do
+													if not grade then
+														grades[pn][highscore:GetGrade()] = (grades[pn][highscore:GetGrade()] or 0) + 1
+														currentSongClearedCheck[pn]=currentSongClearedCheck[pn] or highscore:GetGrade()~="Grade_Failed"
+														grade = true
 													end
-													if level == 8 then
-														FC[pn]["MFC"] = FC[pn]["MFC"] + 1
-													elseif level >= 5 then
-														FC[pn]["PFC"] = FC[pn]["PFC"] + 1
-													elseif level >= 2 then
-														FC[pn]["GFC"] = FC[pn]["GFC"] + 1
+													if not ThemePrefs.Get("ShowLamps") then break end
+													if level <= 0 then 
+														level = highscore:GetGrade() ~= "Grade_Failed" and 1 or -1
 													end
-													if currentSongClearedCheck[pn] then
-														currentSongCleared[pn] = (currentSongCleared[pn] or 0) + 1
-														stepsCleared[pn] = (stepsCleared[pn] or 0) + 1
+													local stageAward = highscore:GetStageAward()
+													if states[stageAward] then
+														if states[stageAward] > level then level = states[stageAward] end
 													end
+												end
+												if level == 8 then
+													FC[pn]["MFC"] = FC[pn]["MFC"] + 1
+												elseif level >= 5 then
+													FC[pn]["PFC"] = FC[pn]["PFC"] + 1
+												elseif level >= 2 then
+													FC[pn]["GFC"] = FC[pn]["GFC"] + 1
+												end
+												if currentSongClearedCheck[pn] then
+													currentSongCleared[pn] = (currentSongCleared[pn] or 0) + 1
+													stepsCleared[pn] = (stepsCleared[pn] or 0) + 1
 												end
 											end
 										end

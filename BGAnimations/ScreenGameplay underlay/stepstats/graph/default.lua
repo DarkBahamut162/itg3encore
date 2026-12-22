@@ -64,7 +64,7 @@ local function UpdateGraph()
         local stops = check and {} or timingData:GetStops()
         local delays = check and {} or timingData:GetDelays()
         local warps = check and {} or timingData:GetWarps()
-        local IsJudgableAtBeat = false
+        local isJudgableAtBeat = false
 
         for v in ivalues(isOutFoxV043() and StepsOrTrail:GetNoteData() or SongOrCourse:GetNoteData(chartint)) do
             if check then
@@ -213,8 +213,6 @@ local function UpdateGraphBMS(Step)
         local warps = timingData:GetWarps()
 
         local chart,lastHold = BMSParser(Step)
-
-        local actualBeat = 0
         if chart then
             for beat,count in pairs( chart ) do
                 if rowLimit then count = 1 end
@@ -242,7 +240,7 @@ local function UpdateGraphOld()
     if GAMESTATE:GetCurrentSong() then
         local Step = GAMESTATE:GetCurrentSteps(pn)
         if Step then
-            local filePath = Step:GetFilename()
+            local filePath = Step:GetFilename():lower()
             local checkSM = filePath:sub(-2):sub(1,1) == 's'	-- [S]M & S[S]C
             local checkEDIT = filePath:sub(-1):sub(1,1) == 't'	-- EDI[T]
             local checkDWI = filePath:sub(-2):sub(1,1) == 'w'	-- D[W]I
@@ -266,9 +264,8 @@ local function UpdateGraphAlt()
 	local stepsPerSecList = {}
     local chartint = 1
     local previousSec = -999
-    local bufferedSec = -999
+    local bufferedSec
     local combo = 1
-    local lastBeat = 0
 
     if SongOrCourse and StepsOrTrail then
         if not isOutFoxV043() then
@@ -285,7 +282,7 @@ local function UpdateGraphAlt()
         local stops = check and {} or timingData:GetStops()
         local delays = check and {} or timingData:GetDelays()
         local warps = check and {} or timingData:GetWarps()
-        local IsJudgableAtBeat = false
+        local isJudgableAtBeat = false
         local bufferedNotes = {}
 
         for v in ivalues(isOutFoxV043() and StepsOrTrail:GetNoteData() or SongOrCourse:GetNoteData(chartint)) do
@@ -307,7 +304,7 @@ local function UpdateGraphAlt()
                             bufferedNotes[v[2]] = true
                             if not rowLimit then
                                 combo = combo + 1
-                                stepsPerSecList[bufferedSec] = math.max(combo,stepsPerSecList[bufferedSec] / (combo-1) * combo)
+                                stepsPerSecList[bufferedSec] = math.max(combo,(stepsPerSecList[bufferedSec] or 1) / (combo-1) * combo)
                             end
                         else
                             combo = 1
@@ -331,11 +328,7 @@ local function UpdateGraphAlt()
                 end
             end
         end
-
-        for i=1,math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat)) do
-            if not stepsPerSecList[i] then stepsPerSecList[i] = 0 end
-        end
-
+        if not stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] then stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] = 0 end
         lastSec = timingData:GetElapsedTimeFromBeat(lastBeat)
     end
 
@@ -413,9 +406,7 @@ local function UpdateGraphAltSM(Step)
                     end
                 end
             end
-            for i=1,math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat)) do
-                if not stepsPerSecList[i] then stepsPerSecList[i] = 0 end
-            end
+            if not stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] then stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] = 0 end
             lastSec = timingData:GetElapsedTimeFromBeat(lastBeat)
         end
     end
@@ -491,9 +482,7 @@ local function UpdateGraphAltDWI(Step)
                     end
                 end
             end
-            for i=1,math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat)) do
-                if not stepsPerSecList[i] then stepsPerSecList[i] = 0 end
-            end
+            if not stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] then stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] = 0 end
             lastSec = timingData:GetElapsedTimeFromBeat(lastBeat)
         end
     end
@@ -510,21 +499,19 @@ local function UpdateGraphAltBMS(Step)
         local stops = timingData:GetStops()
         local delays = timingData:GetDelays()
         local warps = timingData:GetWarps()
-        local chart,lastHold,_,__,actualChart = BMSParser(Step)
+        local chart,lastHold = BMSParser(Step)
         local previousSec = -999
         local bufferedSec = -999
         local combo = 1
 
         local beats = {}
-        for beat in pairs(chart) do beats[#beats+1] = beat end
-        table.sort(beats)
         local actualBeats = {}
-        for beat in pairs(actualChart) do actualBeats[#actualBeats+1] = beat end
-        table.sort(actualBeats)
 
         local beat = 0
         local bufferedNotes = {}
         if chart then
+            for beat in pairs(chart) do beats[#beats+1] = beat end
+            table.sort(beats)
             for beat in ivalues( beats ) do
                 local isStop, isDelay, isWarp = false, false, false
                 if stops and #stops > 0 then isStop,stops = HasStopAtBeat(beat,stops) end
@@ -532,37 +519,33 @@ local function UpdateGraphAltBMS(Step)
                 if warps and #warps > 0 then isWarp,warps = HasWarpAtBeat(beat,warps) end
                 if not isWarp or (isWarp and (isStop or isDelay)) then
                     local currentSec = math.round(timingData:GetElapsedTimeFromBeat(beat),3)
-                    for beat in ivalues(actualBeats) do
-                        if previousSec ~= currentSec then
-                            if currentSec-previousSec < 1/20 and not bufferedNotes[beat] then
-                                if not bufferedSec then bufferedSec = previousSec end
-                                bufferedNotes[beat] = true
-                                if not rowLimit then
-                                    combo = combo + 1
-                                    stepsPerSecList[bufferedSec] = math.max(combo,(stepsPerSecList[bufferedSec] or 1) / (combo-1) * combo)
-                                else break end
-                            else
-                                combo = 1
-                                bufferedSec = nil
-                                stepsPerSecList[currentSec] = math.max(combo,1/(currentSec-previousSec))
-                                bufferedNotes = {}
-                            end
-                        else
+                    if previousSec ~= currentSec then
+                        if currentSec-previousSec < 1/20 and not bufferedNotes[beat] then
+                            if not bufferedSec then bufferedSec = previousSec end
+                            bufferedNotes[beat] = true
                             if not rowLimit then
                                 combo = combo + 1
-                                bufferedNotes[beat] = true
-                                stepsPerSecList[currentSec] = math.max(combo,(stepsPerSecList[currentSec] or 1) / (combo-1) * combo)
+                                stepsPerSecList[bufferedSec] = math.max(combo,(stepsPerSecList[bufferedSec] or 1) / (combo-1) * combo)
                             else break end
+                        else
+                            combo = 1
+                            bufferedSec = nil
+                            stepsPerSecList[currentSec] = math.max(combo,1/(currentSec-previousSec))
+                            bufferedNotes = {}
                         end
+                    else
+                        if not rowLimit then
+                            combo = combo + 1
+                            bufferedNotes[beat] = true
+                            stepsPerSecList[currentSec] = math.max(combo,(stepsPerSecList[currentSec] or 1) / (combo-1) * combo)
+                        else break end
                     end
                     previousSec = currentSec
                 end
                 lastBeat = math.max(lastBeat,beat)
             end
             lastBeat = math.max(lastBeat,lastHold)
-            for i=1,math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat)) do
-                if not stepsPerSecList[i] then stepsPerSecList[i] = 0 end
-            end
+            if not stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] then stepsPerSecList[math.ceil(timingData:GetElapsedTimeFromBeat(lastBeat))] = 0 end
             lastSec = timingData:GetElapsedTimeFromBeat(lastBeat)
         end
     end
@@ -573,7 +556,7 @@ local function UpdateGraphAltOld()
     if GAMESTATE:GetCurrentSong() then
         local Step = GAMESTATE:GetCurrentSteps(pn)
         if Step then
-            local filePath = Step:GetFilename()
+            local filePath = Step:GetFilename():lower()
             local checkSM = filePath:sub(-2):sub(1,1) == 's'	-- [S]M & S[S]C
             local checkEDIT = filePath:sub(-1):sub(1,1) == 't'	-- EDI[T]
             local checkDWI = filePath:sub(-2):sub(1,1) == 'w'	-- D[W]I
@@ -603,12 +586,12 @@ local function UpdateGraphBPM()
 
         for v in ivalues(timingData:GetStops()) do
             local data = split('=',v)
-            local time = i==1 and 0 or math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
+            local time = math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
             local length = math.round(tonumber(data[2]),3)
             local actualBPM
             for i,v in ipairs(timingData:GetBPMsAndTimes()) do
                 local data = split('=',v)
-                local check = i==1 and 0 or math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
+                local check = math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
                 if check < time then actualBPM = math.round(tonumber(data[2]),3) end
             end
 
@@ -623,10 +606,10 @@ local function UpdateGraphBPM()
 
         for v in ivalues(timingData:GetDelays()) do
             local data = split('=',v)
-            local time = i==1 and 0 or math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
+            local time = math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
             local length = math.round(tonumber(data[2]),3)
             local actualBPM
-            for i,v in ipairs(timingData:GetBPMsAndTimes()) do
+            for i,v in ivalues(timingData:GetBPMsAndTimes()) do
                 local data = split('=',v)
                 local check = i==1 and 0 or math.round(timingData:GetElapsedTimeFromBeat(tonumber(data[1])),3)
                 if check < time then actualBPM = math.round(tonumber(data[2]),3) end
@@ -681,7 +664,7 @@ local function UpdateGraphAssist()
 end
 
 local function GetVertices(stepsPerSecList)
-    local stepsList = stepsPerSecList or {1}
+    local stepsList = stepsPerSecList or {}
     local addx = graphW / #stepsList
     local vertices = {}
 
@@ -703,8 +686,8 @@ local function GetVertices(stepsPerSecList)
 	end
 
     for i=1, #stepsList + 1 do
-        local curX = (i > 1) and ((i-1) * graphW / #stepsList+1 - addx) or 0
-        local nextX = (i <= #stepsList) and ((i * graphW / #stepsList+1) - addx) or graphW
+        local curX = (i > 1) and ((i-1) * graphW / (#stepsList+1) - addx) or 0
+        local nextX = (i <= #stepsList) and ((i * graphW / (#stepsList+1)) - addx) or graphW
         local curY = stepsList[(i > 1) and (i-1) or i] or 0
         local nextY = (i <= #stepsList) and (stepsList[i] or 0) or (#stepsList > 0 and stepsList[#stepsList]/2 or 0)
         if adjust then
@@ -735,7 +718,7 @@ local function GetVertices(stepsPerSecList)
 end
 
 local function GetVerticesAlt(stepsPerSecList)
-    local stepsList = stepsPerSecList or {1}
+    local stepsList = stepsPerSecList or {}
     local vertices = {}
     local last = 0
 
@@ -843,7 +826,7 @@ local function GetVerticesBPM(BPMList)
     if UsesStepCache() then
         maxBPM = tonumber(LoadFromCache(GAMESTATE:GetCurrentSong(),GAMESTATE:GetCurrentSteps(pn),"TrueMaxBPM"))
     end
-    maxBPM = maxBPM * 1.1
+    maxBPM = maxBPM * 1.2
 
     local times = {}
     for time in pairs(BPMList) do times[#times+1] = time end
@@ -871,7 +854,7 @@ local function GetVerticesLife()
     local x = scale(seconds,0,lastSec,0,graphH*3.825)
     local y = scale(LifeMeter and LifeMeter:GetLife() or 0,0,1,0,graphH)
 
-    if life_verts[#life_verts] and math.abs(life_verts[#life_verts-1][1][2] - y) < 1/1000 then
+    if #life_verts >= 2 and math.abs(life_verts[#life_verts-1][1][2] - y) < 1/1000 then
         life_verts[#life_verts][1] = {x, y, 0}
     else
         if #life_verts == 0 then life_verts[#life_verts+1] = {{x, y, 0}, {1,1,1,1}} end
@@ -901,15 +884,15 @@ return Def.ActorFrame{
         DoneLoadingNextSongMessageCommand=function(self) self:diffusealpha(0):sleep(1):linear(0.5):diffusealpha(1) end,
         Def.ActorMultiVertex{
             DoneLoadingNextSongMessageCommand=function(self) self:playcommand("Init") end,
-            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:playcommand("Init") end end,
-            CurrentStepsChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:playcommand("Init") end end,
-            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_2 then self:playcommand("Init") end end,
-            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and player == PLAYER_1 then self:playcommand("Init") end end,
-            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and player == PLAYER_2 then self:playcommand("Init") end end,
+            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:playcommand("Init") end end,
+            CurrentStepsChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:playcommand("Init") end end,
+            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_2 then self:playcommand("Init") end end,
+            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_1 then self:playcommand("Init") end end,
+            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_2 then self:playcommand("Init") end end,
             InitCommand=function(self)
                 local vertices = playerNoteGraph == 3 and GetVerticesAlt(isOutFox(20200400) and UpdateGraphAlt() or UpdateGraphAltOld()) or GetVertices(isOutFox(20200400) and UpdateGraph() or UpdateGraphOld())
                 self:SetDrawState(playerNoteGraph == 3 and {Mode = 'DrawMode_Triangles'} or {Mode = 'DrawMode_Quads'})
-                self:SetVertices(1, vertices)
+                self:SetVertices(vertices)
                 self:SetNumVertices(#vertices)
                 self:rotationz(player == PLAYER_1 and 90 or -90)
                 self:rotationx(player == PLAYER_1 and 180 or 0)
@@ -919,16 +902,16 @@ return Def.ActorFrame{
         Def.ActorMultiVertex{
             Condition=(getenv("ShowSpeedAssist"..pname(pn)) or getenv("ShowStopAssist"..pname(pn))) and not screenCheck,
             DoneLoadingNextSongMessageCommand=function(self) self:sleep(1/30):queuecommand("Draw") end,
-            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentStepsChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and player == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
             InitCommand=function(self) self:sleep(1/30):queuecommand("Draw") end,
             DrawCommand=function(self)
                 local vertices = GetVerticesAssist(UpdateGraphAssist())
                 self:SetDrawState(isOutFox(20201100) and {Mode = 'DrawMode_Lines'} or {Mode = 'DrawMode_Quads'})
-                self:SetVertices(1, vertices)
+                self:SetVertices(vertices)
                 self:SetNumVertices(#vertices)
                 self:rotationz(player == PLAYER_1 and 90 or -90)
                 self:rotationx(player == PLAYER_1 and 180 or 0)
@@ -938,11 +921,11 @@ return Def.ActorFrame{
         Def.ActorMultiVertex{
             Condition=getenv("PlayerNoteBPMGraph"..pname(pn)) and not screenCheck,
             DoneLoadingNextSongMessageCommand=function(self) self:sleep(1/30):queuecommand("Draw") end,
-            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentStepsChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and player == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
             InitCommand=function(self) self:sleep(1/30):queuecommand("Draw") end,
             DrawCommand=function(self)
                 local vertices = GetVerticesBPM(UpdateGraphBPM())
@@ -955,7 +938,7 @@ return Def.ActorFrame{
             end
         },
         Def.ActorMultiVertex{
-            Condition=not screenCheck and getenv("PlayerNoteLifeGraph"..pname(player)),
+            Condition=not screenCheck and getenv("PlayerNoteLifeGraph"..pname(pn)),
             InitCommand=function(self)
                 self:SetDrawState({Mode="DrawMode_LineStrip"})
                 self:rotationz(player == PLAYER_1 and 90 or -90)
@@ -964,18 +947,18 @@ return Def.ActorFrame{
             end,
             OnCommand=function(self)
                 LifeMeter = SCREENMAN:GetTopScreen():GetChild("Life"..pname(pn))
-                self:sleep(1/60):queuecommand("Update")
+                self:stoptweening():sleep(1/60):queuecommand("Update")
             end,
             LifeChangedMessageCommand=function(self,param)
-                if param.Player == player then self:stoptweening():queuecommand("Update") end
+                if param.Player == pn then self:stoptweening():queuecommand("Update") end
             end,
             UpdateCommand=function(self)
                 local vertices = GetVerticesLife()
-                self:SetNumVertices(#vertices):SetVertices(vertices):sleep(1/60):queuecommand("Update")
+                self:SetVertices(vertices):SetNumVertices(#vertices):sleep(1/60):queuecommand("Update")
             end,
             CurrentSongChangedMessageCommand=function(self)
                 life_verts = {}
-                self:SetNumVertices(#life_verts):SetVertices(life_verts):sleep(1/60):queuecommand("Update")
+                self:stoptweening():SetVertices(life_verts):SetNumVertices(#life_verts):sleep(1/60):queuecommand("Update")
             end
         },
         Def.BitmapText{
@@ -992,11 +975,11 @@ return Def.ActorFrame{
                 self:queuecommand("Draw")
             end,
             DoneLoadingNextSongMessageCommand=function(self) self:sleep(1/30):queuecommand("Draw") end,
-            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentStepsChangedMessageCommand=function(self) if not courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and player == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and player == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
-            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and player == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode and pn == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentTrailP1ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_1 then self:sleep(1/30):queuecommand("Draw") end end,
+            CurrentTrailP2ChangedMessageCommand=function(self) if courseMode and pn == PLAYER_2 then self:sleep(1/30):queuecommand("Draw") end end,
             DrawCommand=function(self)
                 if screenCheck and GetScreenAspectRatio() > 1 then
                     self:settext("AVG: "..math.round(average/counter).."\nMED: "..math.round(median).."\nMAX: "..math.round(max))

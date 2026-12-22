@@ -412,7 +412,7 @@ local t = Def.ActorFrame{
 				local JudgeScale = isOutFoxV(20230624) and GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred"):JudgeScale() or 1
 				local W0 = 0.0135*timingChange[timing]*JudgeScale
 				local Wadd = (isOpenDDR() or isEtterna("0.72")) and 0.0000 or PREFSMAN:GetPreference("TimingWindowAdd")
-				local faplus = getenv("SetScoreFA"..pname(player))
+				local faplus = getenv("SetScoreFA"..pname(player)) or forceFA(player)
 				W0 = W0 + Wadd
 				for i,col in pairs(params.Notes) do
 					local tns = ToEnumShortString(col:GetTapNoteResult():GetTapNoteScore())
@@ -492,7 +492,7 @@ for pn in ivalues(GAMESTATE:GetEnabledPlayers()) do
 	t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/FCSplash"))(pn)
 	if isRegular() or isNonstop() or isLifeline(pn) then t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/Score"))(pn) end
 	if getenv("GreenNumber"..pname(pn)) then t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/GreenNumber"))(pn) end
-	if (isRegular() or isNonstop() or isLifeline(pn)) and (getenv("SetScoreFA"..pname(pn)) or isITGmaniaOnline()) then t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/FA"))(pn) end
+	if (isRegular() or isNonstop() or isLifeline(pn)) and (getenv("SetScoreFA"..pname(pn)) or forceFA(pn)) then t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/FA"))(pn) end
 	t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/Dynamic"))(pn)
 	if getenv("Flare"..pname(pn)) and getenv("Flare"..pname(pn)) > 0 and isRegular() then t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/Flare"))(pn) end
 	if getenv("SetPacemakerFail"..pname(pn)) and getenv("SetPacemakerFail"..pname(pn)) > 1 and not isVS() then t[#t+1] = loadfile(THEME:GetPathB("ScreenGameplay","overlay/PacemakerFail"))(pn) end

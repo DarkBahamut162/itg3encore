@@ -1,16 +1,52 @@
+if isEtterna("0.55") then
+	if "d3d" == string.lower(split(',',PREFSMAN:GetPreference('VideoRenderers'))[1]) then
+		SCREENMAN:SystemMessage("Please switch your VideoRenderer!\nD3D can cause graphical bugs!!")
+	end
+end
+if isEtterna("0.60") and PREFSMAN:GetPreference("AutoConnectMultiplayer") == 1 then
+	PREFSMAN:SetPreference("AutoConnectMultiplayer", 0)
+	GAMEMAN:SetGame(GAMESTATE:GetCurrentGame():GetName(),THEME:GetCurThemeName())
+else
+	if not KeysChecked and ThemePrefs.Get("KeyboardEnabled") and FILEMAN:DoesFileExist("Save/Keymaps.ini") then
+		local keys = IniFile.ReadFile("Save/Keymaps.ini")
+		local altAvailable = {true,true}
+		local ctrlAvailable = {true,true}
+		local shiftAvailable = {true,true}
+		if keys and keys[GAMESTATE:GetCurrentGame():GetName()] then
+			for key, value in pairs(keys[GAMESTATE:GetCurrentGame():GetName()]) do
+				if string.find(value,"alt") then if string.find(value,"left") then altAvailable[1] = false else altAvailable[2] = false end end
+				if string.find(value,"ctrl") then if string.find(value,"left") then ctrlAvailable[1] = false else ctrlAvailable[2] = false end end
+				if string.find(value,"shift") then if string.find(value,"left") then shiftAvailable[1] = false else shiftAvailable[2] = false end end
+			end
+			KeysChecked = true
+		end
+
+		local err = ""
+		if not altAvailable[1] then err = addToOutput(err,"LEFT ALT"," & ") end
+		if not altAvailable[2] then err = addToOutput(err,"RIGHT ALT"," & ") end
+		if not ctrlAvailable[1] then err = addToOutput(err,"LEFT CTRL"," & ") end
+		if not ctrlAvailable[2] then err = addToOutput(err,"RIGHT CTRL"," & ") end
+		if not shiftAvailable[1] then err = addToOutput(err,"LEFT SHIFT"," & ") end
+		if not shiftAvailable[2] then err = addToOutput(err,"RIGHT SHIFT"," & ") end
+		if err ~= "" then
+			SCREENMAN:SystemMessage("These keys have been mapped elsewhere: "..err.."\nPlease check the \"Config Key/Joy Mappings\" options or the \"Save\\Keymaps.ini\" file!")
+		end
+	end
+end
+
 local groups = SONGMAN:GetSongGroupNames()
 local ITG3ADDONS, ITG3UNLOCKS, REBIRTH, REBIRTHPLUS, REBIRTHTWO = false, false, false, false, false
 
 for group in ivalues(groups) do
-	if string.find(group,"In The Groove 3 Unlocks") then
+	if string.find(group,"In The Groove 3 Unlocks",1,true) then
 		ITG3UNLOCKS = true
-	elseif string.find(group,"In The Groove 3 +") then
+	elseif string.find(group,"In The Groove 3 +",1,true) then
 		ITG3ADDONS = true
-	elseif string.find(group,"In The Groove Rebirth 2") then
+	elseif string.find(group,"In The Groove Rebirth 2",1,true) then
 		REBIRTHTWO = true
-	elseif string.find(group,"In The Groove Rebirth +") then
+	elseif string.find(group,"In The Groove Rebirth +",1,true) then
 		REBIRTHPLUS = true
-	elseif string.find(group,"In The Groove Rebirth") then
+	elseif string.find(group,"In The Groove Rebirth",1,true) then
 		REBIRTH = true
 	end
 end
@@ -232,7 +268,21 @@ return Def.ActorFrame{
 		EngineVersionMessageCommand=function(self) self:playcommand("Refresh") end,
 		RefreshCommand=function(self)
 			if not isTopScreen("ScreenLogo") then
-				if isITGmania() and not isStepManiaY() and tobool(PREFSMAN:GetPreference("HttpEnabled")) and string.find(PREFSMAN:GetPreference("HttpAllowHosts"),"*.itgmania.com") then
+				if isStepManiaY() then
+					local date = STEPMANIAY:GetConfig()["update"]["latest"]
+					local currentVersion = ProductVersion()
+					local currentDate = VersionDate()
+					local latestVersion = date:sub(1,5)
+					local latestDate = "20"..date:sub(-10):sub(1,6)
+					-- +1 because of TimeZone BS
+					if currentVersion == latestVersion and tonumber(currentDate)+1 >= tonumber(latestDate) then
+						self:diffuse(Color("Green"))
+					elseif currentVersion == latestVersion and tonumber(currentDate)+1 < tonumber(latestDate) then
+						self:diffuse(Color("Yellow"))
+					else
+						self:diffuse(Color("Red"))
+					end
+				elseif isITGmania() and not isStepManiaY() and tobool(PREFSMAN:GetPreference("HttpEnabled")) and string.find(PREFSMAN:GetPreference("HttpAllowHosts"),"*.itgmania.com") then
 					self:diffuse(Color("Green"))
 					local newest = split("%.",EngineVersion)
 					local current = split("%.",ProductVersion())
@@ -261,7 +311,7 @@ return Def.ActorFrame{
 		RefreshCommand=function(self)
 			if not isTopScreen("ScreenLogo") then
 				local version = GetThemeVersion()
-				if isITGmania() and tobool(PREFSMAN:GetPreference("HttpEnabled")) and string.find(PREFSMAN:GetPreference("HttpAllowHosts"),"api.github.com") and ThemeVersion ~= "????????" then
+				if (isITGmania() or isStepManiaY()) and tobool(PREFSMAN:GetPreference("HttpEnabled")) and string.find(PREFSMAN:GetPreference("HttpAllowHosts"),"api.github.com") and ThemeVersion ~= "????????" then
 					local color = Color("Red")
 					if CheckVersion == "????????" then CheckThemeVersion() end
 					if split(" ",ThemeVersion)[1]==split(" ",CheckVersion)[1] then
@@ -312,8 +362,10 @@ return Def.ActorFrame{
 				local songsSingle = 0
 				local songsDouble = 0
 
-				local groupsSingle = ""
-				local groupsDouble = ""
+				local groupsSingle = {}
+				local groupsDouble = {}
+				local groupsSingleSet = {}
+				local groupsDoubleSet = {}
 				local groupsSingleCount = 0
 				local groupsDoubleCount = 0
 
@@ -346,7 +398,7 @@ return Def.ActorFrame{
 							style = ThemePrefs.Get("AutoStylePoMu")
 						elseif IsGame("popn") and ThemePrefs.Get("AutoStylePopn") then
 							style = ThemePrefs.Get("AutoStylePopn")
-						elseif IsGame("rechno") and ThemePrefs.Get("AutoStyleTechno") then
+						elseif IsGame("techno") and ThemePrefs.Get("AutoStyleTechno") then
 							style = ThemePrefs.Get("AutoStyleTechno")
 						end
 						for i,choice in ipairs(ChoiceSingle()) do if choice == style then auto = i end end
@@ -358,59 +410,64 @@ return Def.ActorFrame{
 					if #songs > 0 then
 						for i=1,#songs do
 							if songs[i]:HasStepsType(StepsTypeSingle) then
-								if not string.find(groupsSingle,songs[i]:GetGroupName(),1,true) then
-									groupsSingle = addToOutput(groupsSingle,songs[i]:GetGroupName(),"|")
+								local group = songs[i]:GetGroupName()
+								if not groupsSingleSet[group] then
+									groupsSingleSet[group] = true
+									groupsSingle[#groupsSingle+1] = group
 								end
 								songsSingle = songsSingle + 1
 							end
 							if StepsTypeDouble then
 								if songs[i]:HasStepsType(StepsTypeDouble) then
-									if not string.find(groupsDouble,songs[i]:GetGroupName(),1,true) then
-										groupsDouble = addToOutput(groupsDouble,songs[i]:GetGroupName(),"|")
+									local group = songs[i]:GetGroupName()
+									if not groupsDoubleSet[group] then
+										groupsDoubleSet[group] = true
+										groupsDouble[#groupsDouble+1] = group
 									end
 									songsDouble = songsDouble + 1
 								end
 							end
 						end
 					end
-					if GAMESTATE:GetCoinMode() == 'CoinMode_Home' then
-						if isOutFox() and ((not isOutFoxV043() and (IsGame("po-mu") or IsGame("be-mu")))) and not isEtterna("0.55") then
-							local courses = {}
-							if not isEtterna("0.55") then
-								courses = SONGMAN:GetAllCourses(PREFSMAN:GetPreference("AutogenGroupCourses"))
-							end
-							if #courses > 0 then
-								for i=1,#courses do
-									if courses[i]:GetCourseType() == "CourseType_Nonstop" then
-										if courses[i]:IsPlayableIn(StepsTypeSingle) then coursesMarathonSingle = coursesMarathonSingle + 1 end
-										if StepsTypeDouble and songsDouble > 0 then
-											if courses[i]:IsPlayableIn(StepsTypeDouble) then coursesMarathonDouble = coursesMarathonDouble + 1 end
-										end
+					if isOutFox() and ((not isOutFoxV043() and (IsGame("po-mu") or IsGame("be-mu")))) and not isEtterna("0.55") then
+						local courses = {}
+						if not isEtterna("0.55") then
+							courses = SONGMAN:GetAllCourses(PREFSMAN:GetPreference("AutogenGroupCourses"))
+						end
+						if #courses > 0 then
+							for i=1,#courses do
+								if courses[i]:GetCourseType() == "CourseType_Nonstop" then
+									if courses[i]:IsPlayableIn(StepsTypeSingle) then coursesMarathonSingle = coursesMarathonSingle + 1 end
+									if StepsTypeDouble and songsDouble > 0 then
+										if courses[i]:IsPlayableIn(StepsTypeDouble) then coursesMarathonDouble = coursesMarathonDouble + 1 end
 									end
-									if courses[i]:GetCourseType() == "CourseType_Oni" or courses[i]:GetCourseType() == "CourseType_Survival" then
-										if courses[i]:IsPlayableIn(StepsTypeSingle) then coursesSurvivalSingle = coursesSurvivalSingle + 1 end
-										if StepsTypeDouble and songsDouble > 0 then
-											if courses[i]:IsPlayableIn(StepsTypeDouble) then coursesSurvivalDouble = coursesSurvivalDouble + 1 end
-										end
+								end
+								if courses[i]:GetCourseType() == "CourseType_Oni" or courses[i]:GetCourseType() == "CourseType_Survival" then
+									if courses[i]:IsPlayableIn(StepsTypeSingle) then coursesSurvivalSingle = coursesSurvivalSingle + 1 end
+									if StepsTypeDouble and songsDouble > 0 then
+										if courses[i]:IsPlayableIn(StepsTypeDouble) then coursesSurvivalDouble = coursesSurvivalDouble + 1 end
 									end
 								end
 							end
 						end
 					end
 
-					groupsSingle = sortArray(groupsSingle)
-					groupsDouble = sortArray(groupsDouble)
 					groupsSingleCount = #groupsSingle
 					groupsDoubleCount = #groupsDouble
 
+					table.sort(groupsSingle)
+					table.sort(groupsDouble)
+					SongGroupsSingle = groupsSingle
+					SongGroupsDouble = groupsDouble
+
 					local output = ""
 					if groupsSingleCount == groupsDoubleCount then
-						output = addToOutput(output,"Songs: "..songsSingle.." singles & "..songsDouble.." doubles in "..SONGMAN:GetNumSongGroups().." groups","\n")
+						output = addToOutput(output,"Songs: "..songsSingle.." singles & "..songsDouble.." doubles in "..groupsSingleCount.." groups","\n")
 					else
 						output = addToOutput(output,"Songs: "..songsSingle.." singles ("..groupsSingleCount.." groups) & "..songsDouble.." doubles ("..groupsDoubleCount.." groups)","\n")
 					end
 
-					if GAMESTATE:GetCoinMode() == 'CoinMode_Home' then
+					if not isEtterna("0.55") then
 						if isOutFox() and ((not isOutFoxV043() and (IsGame("po-mu") or IsGame("be-mu")))) and not isEtterna("0.55") then
 							output = addToOutput(output,"Courses: ? marathons & ? survivals","\n")
 						else

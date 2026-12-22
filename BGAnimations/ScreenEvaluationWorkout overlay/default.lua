@@ -20,7 +20,7 @@ end
 return Def.ActorFrame{
 	OnCommand=function(self)
 		for pn in ivalues(GAMESTATE:GetEnabledPlayers()) do
-			if getenv("SetScoreFA"..pname(pn)) then
+			if getenv("SetScoreFA"..pname(pn)) or forceFA(pn) then
 				SCREENMAN:GetTopScreen():GetChild("Grade"..pname(pn)):queuecommand("FA")
 			end
 		end

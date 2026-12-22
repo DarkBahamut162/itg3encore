@@ -54,7 +54,7 @@ local target = 0.5
 local tmax = 0
 
 if getenv("SetPacemaker"..pname(pn)) == 18 then
-	local stepsType = StepsTypeSingle()[GetUserPrefN("StylePosition")]
+	local stepsType = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local stepType = split("_",stepsType)
 	local SPS = 0
 	local song = {}
@@ -69,13 +69,16 @@ if getenv("SetPacemaker"..pname(pn)) == 18 then
 		song = {GAMESTATE:GetCurrentSong()}
 		steps = {GAMESTATE:GetCurrentSteps(pn)}
 	end
+	local min = 1
+	local count = 0
+	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	for i=1,#song do
 		if UsesStepCache() then
 			SPS = tonumber(LoadFromCache(song[i],steps[i],"StepsPerSecond"))
 		else
 			local trueSeconds = isOutFox(20211230) and steps[i]:GetChartLength() or song[i]:GetLastSecond()-song[i]:GetFirstSecond()
 			if not VersionDateCheck(20150500) then
-				SPS = RadarCategory_Notes(song,steps)/trueSeconds
+				SPS = RadarCategory_Notes(song[i],steps[i])/trueSeconds
 			else
 				SPS = steps[i]:GetRadarValues(pn):GetValue("RadarCategory_Notes")/trueSeconds
 			end
@@ -88,10 +91,7 @@ if getenv("SetPacemaker"..pname(pn)) == 18 then
 		end
 
 		SPS = math.floor(SPS)
-		local min = 1
-		local count = 0
-		local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-		for _,pms in pairs(PaceMaker[pn][category] and PaceMaker[pn][category][math.floor(SPS)] or {}) do
+		for _,pms in pairs((PaceMaker and PaceMaker[pn] and PaceMaker[pn][category]) and PaceMaker[pn][category][math.floor(SPS)] or {}) do
 			min = math.min(min,math.max(0.5,pms))
 			tmax = math.max(tmax,pms)
 			target = math.max(0.5,min)
@@ -104,7 +104,7 @@ else
 	target = THEME:GetMetric("PlayerStageStats", "GradePercentTier" .. string.format("%02d", 18-(getenv("SetPacemaker"..pname(pn)) or 0)))
 end
 local TotalSteps = 0
-local faplus = getenv("SetScoreFA"..pname(pn))
+local faplus = getenv("SetScoreFA"..pname(pn)) or forceFA(pn)
 
 if GAMESTATE:IsCourseMode() then SongOrCourse,StepsOrTrail = GAMESTATE:GetCurrentCourse(),GAMESTATE:GetCurrentTrail(pn) else SongOrCourse,StepsOrTrail = GAMESTATE:GetCurrentSong(),GAMESTATE:GetCurrentSteps(pn) end
 if not isEtterna("0.55") and not scorelist then scorelist = PROFILEMAN:GetMachineProfile():GetHighScoreList(SongOrCourse,StepsOrTrail) end
@@ -163,11 +163,11 @@ local judgments = {
 	"TapNoteScore_W1"
 }
 
-function GetTotalTaps()
+local function GetTotalTaps()
 	local total = 0
 	for judg in ivalues(judgments) do
 		if faplus and judg == "TapNoteScore_W1" then
-			total = total + getenv("W0"..pname(pn)) + getenv("W1"..pname(pn))
+			total = total + (getenv("W0"..pname(pn)) or 0) + (getenv("W1"..pname(pn)) or 0)
 		else
 			total = total + STATSMAN:GetCurStageStats():GetPlayerStageStats(pn):GetTapNoteScores(judg)
 		end
@@ -177,17 +177,17 @@ end
 
 local beginner = false
 if GAMESTATE:GetNumSidesJoined() == 2 then
-	for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
-		beginner = beginner or GAMESTATE:GetCurrentSteps(pn):GetDifficulty() == "Difficulty_Beginner"
+	for player in ivalues(GAMESTATE:GetHumanPlayers()) do
+		beginner = beginner or GAMESTATE:GetCurrentSteps(player):GetDifficulty() == "Difficulty_Beginner"
 	end
 end
-local beginner = beginner and 15 or 0
+beginner = beginner and 15 or 0
 
 local function TNS(score)
 	return score == "W0" and "TapNoteScore_W1" or "TapNoteScore_W0"
 end
 
-if (getenv("ShowStats"..pname(pn)) or 0) < (isOpenDDR() and 6 or 7) then
+if (getenv("ShowStats"..pname(pn)) or 0) > 0 and (getenv("ShowStats"..pname(pn)) or 0) < (isOpenDDR() and 6 or 7) then
 	for i = faplus and 0 or 1,math.min((isOpenDDR() and 5 or 6),getenv("ShowStats"..pname(pn)) or 0) do
 		local score = i < (isOpenDDR() and 5 or 6) and "W"..i or "Miss"
 		Numbers[#Numbers+1] = Def.BitmapText {
@@ -284,15 +284,17 @@ return Def.ActorFrame{
 			Condition=getenv("ShowStats"..pname(pn)) == (isOpenDDR() and 6 or 7),
 			File = "_iidx/Speed White",
 			InitCommand=function(self) self:y(-152):zoomy(2/3):vertspacing(-3) end,
-			ComboChangedMessageCommand=function(self,params)
-				local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(pn)
-				self:settext(
-				"PGREAT : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W1'))..
-				"\n GREAT : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W2'))..
-				"\n  GOOD : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W3'))..
-				"\n   BAD : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W4'))..
-				"\n  VBAD : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W5'))..
-				"\n  POOR : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_Miss')))
+			ComboChangedMessageCommand=function(self,param)
+				if param.Player == pn then
+					local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(pn)
+					self:settext(
+					"PGREAT : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W1'))..
+					"\n GREAT : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W2'))..
+					"\n  GOOD : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W3'))..
+					"\n   BAD : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W4'))..
+					"\n  VBAD : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_W5'))..
+					"\n  POOR : "..string.format("%04.0f",pss:GetTapNoteScores('TapNoteScore_Miss')))
+				end
 			end
 		},
 		Def.ActorFrame{
@@ -559,7 +561,7 @@ return Def.ActorFrame{
 				Def.BitmapText {
 					File = "ScreenGameplay judgment",
 					Condition=topscore ~= nil,
-					Name="TargetName",
+					Name="HighscoreName",
 					Text="Highscore:",
 					OnCommand=function(self)
 						self:maxwidth(100):horizalign(left):zoom(0.6):shadowlength(0):addy(155):addx(-60):diffuse(TapNoteScoreToColor("TapNoteScore_W3"))
@@ -599,7 +601,7 @@ return Def.ActorFrame{
 					OnCommand=function(self)
 						self:maxwidth(100):horizalign(right):zoom(0.6):shadowlength(0):addy(145):addx(60):diffuse(PlayerColor(pn)):settext(math.ceil(target*StepCounter()))
 					end
-				},
+				}
 			}
 		}
 	}

@@ -190,6 +190,11 @@ local InputHandler = function(event)
 				if event.type == "InputEventType_FirstPress" then
 					if isOutFoxOnline() then
 						if isStepMania(20160400) then SCREENMAN:PlayInvalidSound() else SOUND:PlayOnce(THEME:GetPathS('Common',"invalid")) end
+					elseif isStepManiaYOnline(pn) then
+						leaderboard[pn] = leaderboard[pn] < 2 and leaderboard[pn] + 1 or 1
+						c["Leaderboard"..pname(pn)]:GetChild("Header"):playcommand("Update")
+						c["Leaderboard"..pname(pn)]:GetChild("Text"):playcommand("Update")
+						SOUND:PlayOnce( THEME:GetPathS( 'OptionsList', "pop" ) )
 					else
 						leaderboard[pn] = leaderboard[pn] < 4 and leaderboard[pn] + 1 or 1
 						c["Leaderboard"..pname(pn)]:GetChild("Header"):playcommand("Update")
@@ -202,7 +207,7 @@ local InputHandler = function(event)
 			end
 		elseif string.find(event.DeviceInput.button,"shift") then
 			local pn = string.find(event.DeviceInput.button,"left") and PLAYER_1 or PLAYER_2
-			if GAMESTATE:IsHumanPlayer(pn) and (isGrooveStats(pn) or isOutFoxOnline()) then
+			if GAMESTATE:IsHumanPlayer(pn) and (isGrooveStats(pn) or isOutFoxOnline() or isStepManiaYOnline(pn)) then
 				if not ctrlHeld[pn] then
 					if event.type == "InputEventType_FirstPress" then
 						if GAMESTATE:GetCurrentSong() then
@@ -307,7 +312,7 @@ local InputHandler = function(event)
 						MESSAGEMAN:Broadcast("SelectMenuClosed",{Player=event.PlayerNumber})
 					end
 				end
-				if ((ThemePrefs.Get("EnableGrooveStats") and isGrooveStats(event.PlayerNumber)) or isOutFoxOnline()) then
+				if ThemePrefs.Get("EnableGrooveStats") and isGrooveStats(event.PlayerNumber) or (isOutFoxOnline() or isStepManiaYOnline(event.PlayerNumber)) then
 					if not ctrlHeld[event.PlayerNumber] then
 						if event.type == "InputEventType_FirstPress" then
 							if GAMESTATE:GetCurrentSong() then
@@ -364,7 +369,7 @@ local InputHandler = function(event)
 					end
 				end
 			elseif (event.GameButton == "MenuLeft" or event.GameButton == "MenuRight") and GAMESTATE:IsHumanPlayer(event.PlayerNumber) then
-				if shiftHeld[event.PlayerNumber] then
+				if shiftHeld[event.PlayerNumber] and isITGmania() and not isStepManiaY() then
 					if event.type == "InputEventType_FirstPress" then
 						if not isCaching() then
 							local SongOrCourse = GAMESTATE:IsCourseMode() and GAMESTATE:GetCurrentCourse() or GAMESTATE:GetCurrentSong()
@@ -968,7 +973,9 @@ return Def.ActorFrame{
 			HideCommand=function(self) self:stoptweening():accelerate(0.3):diffusealpha(0) end,
 			UpdateCommand=function(self)
 				local output = ""
-				if isOutFoxOnline() then
+				if isStepManiaYOnline(PLAYER_1) then
+					if leaderboard[PLAYER_1] == 1 then output = "StepManiaY:" elseif leaderboard[PLAYER_1] == 2 then output = "StepManiaY EX:" end
+				elseif isOutFoxOnline() then
 					if getenv("SetScoreFA"..pname(PLAYER_1)) then output = "OutFox EX:" else output = "OutFox:" end
 				elseif ThemePrefs.Get("EnableGrooveStats") then
 					if leaderboard[PLAYER_1] == 1 then output = "GrooveStats:" elseif leaderboard[PLAYER_1] == 2 then output = "GrooveStats EX:" elseif leaderboard[PLAYER_1] == 3 then output = "Stamina RPG:" elseif leaderboard[PLAYER_1] == 4 then output = "International Timing League:" end
@@ -984,12 +991,27 @@ return Def.ActorFrame{
 			Name = "Text",
 			File = "_v 26px bold white",
 			InitCommand=function(self) self:maxwidth(500):horizalign(left):vertalign(top):x(20*WideScreenDiff()):y(-4*WideScreenDiff()):shadowlength(0.5):zoom(0.5*WideScreenDiff()) end,
+			OnCommand=function() if isStepManiaYOnline(PLAYER_1) then MESSAGEMAN:Broadcast("StepManiaYBoardChanged",{Player=PLAYER_1}) end end,
 			CurrentStepsP1ChangedMessageCommand=function(self) if not courseMode then self:playcommand("Update") end end,
 			CurrentStepsChangedMessageCommand=function(self) if not courseMode then self:playcommand("Update") end end,
 			CurrentTrailP1ChangedMessageCommand=function(self) if courseMode then self:playcommand("Update") end end,
+			StepManiaYBoardChangedMessageCommand=function(self,params)
+				if params.Player == PLAYER_1 then
+					local board = STEPMANIAY:GetBoard(PLAYER_1)
+					if board.State ~= "ready" then else
+						if board.Pane then
+							SMYCache[board.ChartHash] = board.Pane.itg
+							EXCache[board.ChartHash] = board.Pane.ex
+						end
+					end
+					self:playcommand("Update")
+				end
+			end,
 			UpdateCommand=function(self)
 				if courseMode then
-					if isOutFoxOnline() then
+					if isStepManiaYOnline(PLAYER_1) then
+						output = "NO STEPMANIAY ONLINE IN COURSE MODE"
+					elseif isOutFoxOnline() then
 						output = "NO OUTFOX ONLINE IN COURSE MODE"
 					elseif ThemePrefs.Get("EnableGrooveStats") then
 						output = "NO GROOVESTATS IN COURSE MODE"
@@ -1003,7 +1025,32 @@ return Def.ActorFrame{
 							local steps = GAMESTATE:GetCurrentSteps(PLAYER_1)
 							if steps then
 								local GrooveStatsHash,cache
-								if isOutFoxOnline() then
+								if isStepManiaYOnline(PLAYER_1) then
+									local filename = steps:GetFilename()
+									local filetype = filename:match("[^.]+$"):lower()
+									if filetype == "sm" or filetype == "ssc" or filetype == "edit" then
+										GrooveStatsHash = LoadFromCache(song,steps,"GrooveStatsHash")
+										GSH[PLAYER_1] = GrooveStatsHash
+										if leaderboard[PLAYER_1] == 1 then
+											cache = SMYCache[GrooveStatsHash]
+										elseif leaderboard[PLAYER_1] == 2 then
+											cache = EXCache[GrooveStatsHash]
+										end
+									else
+										cache = {
+											{
+												["rank"] = 0,
+												["score"] = 0,
+												["name"] = "UNSUPPORTED",
+												["rank"] = 0,
+												["date"] = "1970-01-01 12:00:00",
+											}
+										}
+									end
+									if not cache then
+										STEPMANIAY:RequestBoard(PLAYER_1)
+									end
+								elseif isOutFoxOnline() then
 									local chartKey = steps:GetChartKey()
 									GSH[PLAYER_1] = chartKey
 									if getenv("SetScoreFA"..pname(PLAYER_1)) then cache = EXCache[chartKey] else cache = OFCache[chartKey] end
@@ -1037,23 +1084,35 @@ return Def.ActorFrame{
 								if cache then
 									checkSLUpdate()
 									output = ""
-									for i=1,#cache do
-										local begin = string.len(output)
-										local add = ""
-										if cache[i]["rate"] then add = " | x"..string.format("%1.1f",cache[i]["rate"]) end
-										output = addToOutput(output,"#"..cache[i]["rank"].." | "..string.format("%03.2f%%",cache[i]["score"]/100).." | "..GetMachineTag(cache[i])..add.." | "..cache[i]["date"],"\n")
-										if cache[i]["isFail"] or cache[i]["isRival"] or cache[i]["isSelf"] then
-											coloring[#coloring+1] = {FIRST = begin, LAST = string.len(output)-begin, COLOR = cache[i]["isFail"] and color("#FF0000") or cache[i]["isRival"] and color("#AA00AA") or cache[i]["isSelf"] and color("#00FF00") or color("#FFFFFF")}
+									if isStepManiaYOnline(PLAYER_1) then
+										for i=1,#cache do
+											local begin = string.len(output)
+											local add = ""
+											if cache[i]["rate"] then add = " | x"..string.format("%1.2f",cache[i]["rate"]/100) end
+											output = addToOutput(output,"#"..cache[i]["rank"].." | "..string.format("%03.2f%%",cache[i]["score"]/100).." | "..GetMachineTag(cache[i])..add.." | "..cache[i]["achieved_at"]:sub(1,19):gsub("T"," "),"\n")
+											if cache[i]["is_fail"] or cache[i]["is_rival"] or cache[i]["is_self"] then
+												coloring[#coloring+1] = {FIRST = begin, LAST = string.len(output)-begin, COLOR = cache[i]["is_fail"] and color("#FF0000") or cache[i]["is_rival"] and color("#AA00AA") or cache[i]["is_self"] and color("#00FF00") or color("#FFFFFF")}
+											end
+										end
+									else
+										for i=1,#cache do
+											local begin = string.len(output)
+											local add = ""
+											if cache[i]["rate"] then add = " | x"..string.format("%1.2f",cache[i]["rate"]) end
+											output = addToOutput(output,"#"..cache[i]["rank"].." | "..string.format("%03.2f%%",cache[i]["score"]/100).." | "..GetMachineTag(cache[i])..add.." | "..cache[i]["date"],"\n")
+											if cache[i]["isFail"] or cache[i]["isRival"] or cache[i]["isSelf"] then
+												coloring[#coloring+1] = {FIRST = begin, LAST = string.len(output)-begin, COLOR = cache[i]["isFail"] and color("#FF0000") or cache[i]["isRival"] and color("#AA00AA") or cache[i]["isSelf"] and color("#00FF00") or color("#FFFFFF")}
+											end
 										end
 									end
 									if output == "" then output = "NO SCORES" end
-								elseif ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
+								elseif ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline(PLAYER_1) then
 									if GS and GS.IsConnected and not GSCaching[GrooveStatsHash] then
 										MESSAGEMAN:Broadcast("SendLeaderboardRequest")
 									elseif isOutFoxOnline() and (not OFCaching[steps:GetChartKey()] or not EXCaching[steps:GetChartKey()]) then
 										if getenv("SetScoreFA"..pname(PLAYER_1)) then MESSAGEMAN:Broadcast("SendOFEXLeaderboardRequest",{pn=PLAYER_1}) else MESSAGEMAN:Broadcast("SendOFLeaderboardRequest",{pn=PLAYER_1}) end
 									else
-										if isOutFoxOnline() then
+										if isOutFoxOnline() or isStepManiaYOnline(PLAYER_1) then
 										elseif ThemePrefs.Get("EnableGrooveStats") then
 											leaderboard[PLAYER_1] = leaderboard[PLAYER_1] < 4 and leaderboard[PLAYER_1] + 1 or 1
 											self:playcommand("Update")
@@ -1112,7 +1171,9 @@ return Def.ActorFrame{
 			HideCommand=function(self) self:stoptweening():accelerate(0.3):diffusealpha(0) end,
 			UpdateCommand=function(self)
 				local output = ""
-				if isOutFoxOnline() then
+				if isStepManiaYOnline(PLAYER_2) then
+					if leaderboard[PLAYER_2] == 1 then output = "StepManiaY:" elseif leaderboard[PLAYER_2] == 2 then output = "StepManiaY EX:" end
+				elseif isOutFoxOnline() then
 					if getenv("SetScoreFA"..pname(PLAYER_2)) then output = "OutFox EX:" else output = "OutFox:" end
 				elseif ThemePrefs.Get("EnableGrooveStats") then
 					if leaderboard[PLAYER_2] == 1 then output = "GrooveStats:" elseif leaderboard[PLAYER_2] == 2 then output = "GrooveStats EX:" elseif leaderboard[PLAYER_2] == 3 then output = "Stamina RPG:" elseif leaderboard[PLAYER_2] == 4 then output = "International Timing League:" end
@@ -1128,12 +1189,27 @@ return Def.ActorFrame{
 			Name = "Text",
 			File = "_v 26px bold white",
 			InitCommand=function(self) self:maxwidth(500):horizalign(right):vertalign(top):x(-20*WideScreenDiff()):y(-4*WideScreenDiff()):shadowlength(0.5):zoom(0.5*WideScreenDiff()) end,
+			OnCommand=function() if isStepManiaYOnline(PLAYER_2) then MESSAGEMAN:Broadcast("StepManiaYBoardChanged",{Player=PLAYER_2}) end end,
 			CurrentStepsP2ChangedMessageCommand=function(self) if not courseMode then self:playcommand("Update") end end,
 			CurrentStepsChangedMessageCommand=function(self) if not courseMode then self:playcommand("Update") end end,
 			CurrentTrailP2ChangedMessageCommand=function(self) if courseMode then self:playcommand("Update") end end,
+			StepManiaYBoardChangedMessageCommand=function(self,params)
+				if params.Player == PLAYER_2 then
+					local board = STEPMANIAY:GetBoard(PLAYER_2)
+					if board.State ~= "ready" then else
+						if board.Pane then
+							SMYCache[board.ChartHash] = board.Pane.itg
+							EXCache[board.ChartHash] = board.Pane.ex
+						end
+					end
+					self:playcommand("Update")
+				end
+			end,
 			UpdateCommand=function(self)
 				if courseMode then
-					if isOutFoxOnline() then
+					if isStepManiaYOnline(PLAYER_2) then
+						output = "NO STEPMANIAY ONLINE IN COURSE MODE"
+					elseif isOutFoxOnline() then
 						output = "NO OUTFOX ONLINE IN COURSE MODE"
 					elseif ThemePrefs.Get("EnableGrooveStats") then
 						output = "NO GROOVESTATS IN COURSE MODE"
@@ -1147,7 +1223,33 @@ return Def.ActorFrame{
 							local steps = GAMESTATE:GetCurrentSteps(PLAYER_2)
 							if steps then
 								local GrooveStatsHash,cache
-								if isOutFoxOnline() then
+								if isStepManiaYOnline(PLAYER_2) then
+									local board = STEPMANIAY:GetBoard(PLAYER_2)
+									local filename = steps:GetFilename()
+									local filetype = filename:match("[^.]+$"):lower()
+									if filetype == "sm" or filetype == "ssc" or filetype == "edit" then
+										GrooveStatsHash = LoadFromCache(song,steps,"GrooveStatsHash")
+										GSH[PLAYER_2] = GrooveStatsHash
+										if leaderboard[PLAYER_2] == 1 then
+											cache = SMYCache[GrooveStatsHash]
+										elseif leaderboard[PLAYER_2] == 2 then
+											cache = EXCache[GrooveStatsHash]
+										end
+									else
+										cache = {
+											{
+												["rank"] = 0,
+												["score"] = 0,
+												["name"] = "UNSUPPORTED",
+												["rank"] = 0,
+												["date"] = "1970-01-01 12:00:00",
+											}
+										}
+									end
+									if not cache then
+										STEPMANIAY:RequestBoard(PLAYER_2)
+									end
+								elseif isOutFoxOnline() then
 									local chartKey = steps:GetChartKey()
 									GSH[PLAYER_2] = chartKey
 									if getenv("SetScoreFA"..pname(PLAYER_2)) then cache = EXCache[chartKey] else cache = OFCache[chartKey] end
@@ -1181,23 +1283,35 @@ return Def.ActorFrame{
 								if cache then
 									checkSLUpdate()
 									output = ""
-									for i=1,#cache do
-										local begin = string.len(output)
-										local add = ""
-										if cache[i]["rate"] then add = " | x"..string.format("%1.1f",cache[i]["rate"]) end
-										output = addToOutput(output,"#"..cache[i]["rank"].." | "..string.format("%03.2f%%",cache[i]["score"]/100).." | "..GetMachineTag(cache[i])..add.." | "..cache[i]["date"],"\n")
-										if cache[i]["isFail"] or cache[i]["isRival"] or cache[i]["isSelf"] then
-											coloring[#coloring+1] = {FIRST = begin, LAST = string.len(output)-begin, COLOR = cache[i]["isFail"] and color("#FF0000") or cache[i]["isRival"] and color("#AA00AA") or cache[i]["isSelf"] and color("#00FF00") or color("#FFFFFF")}
+									if isStepManiaYOnline(PLAYER_2) then
+										for i=1,#cache do
+											local begin = string.len(output)
+											local add = ""
+											if cache[i]["rate"] then add = " | x"..string.format("%1.2f",cache[i]["rate"]/100) end
+											output = addToOutput(output,"#"..cache[i]["rank"].." | "..string.format("%03.2f%%",cache[i]["score"]/100).." | "..GetMachineTag(cache[i])..add.." | "..cache[i]["achieved_at"]:sub(1,19):gsub("T"," "),"\n")
+											if cache[i]["is_fail"] or cache[i]["is_rival"] or cache[i]["is_self"] then
+												coloring[#coloring+1] = {FIRST = begin, LAST = string.len(output)-begin, COLOR = cache[i]["is_fail"] and color("#FF0000") or cache[i]["is_rival"] and color("#AA00AA") or cache[i]["is_self"] and color("#00FF00") or color("#FFFFFF")}
+											end
+										end
+									else
+										for i=1,#cache do
+											local begin = string.len(output)
+											local add = ""
+											if cache[i]["rate"] then add = " | x"..string.format("%1.2f",cache[i]["rate"]) end
+											output = addToOutput(output,"#"..cache[i]["rank"].." | "..string.format("%03.2f%%",cache[i]["score"]/100).." | "..GetMachineTag(cache[i])..add.." | "..cache[i]["date"],"\n")
+											if cache[i]["isFail"] or cache[i]["isRival"] or cache[i]["isSelf"] then
+												coloring[#coloring+1] = {FIRST = begin, LAST = string.len(output)-begin, COLOR = cache[i]["isFail"] and color("#FF0000") or cache[i]["isRival"] and color("#AA00AA") or cache[i]["isSelf"] and color("#00FF00") or color("#FFFFFF")}
+											end
 										end
 									end
 									if output == "" then output = "NO SCORES" end
-								elseif ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
+								elseif ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline(PLAYER_2) then
 									if GS and GS.IsConnected and not GSCaching[GrooveStatsHash] then
 										MESSAGEMAN:Broadcast("SendLeaderboardRequest")
 									elseif isOutFoxOnline() and (not OFCaching[steps:GetChartKey()] or not EXCaching[steps:GetChartKey()]) then
 										if getenv("SetScoreFA"..pname(PLAYER_2)) then MESSAGEMAN:Broadcast("SendOFEXLeaderboardRequest",{pn=PLAYER_2}) else MESSAGEMAN:Broadcast("SendOFLeaderboardRequest",{pn=PLAYER_2}) end
 									else
-										if isOutFoxOnline() then
+										if isOutFoxOnline() or isStepManiaYOnline(PLAYER_2) then
 										elseif ThemePrefs.Get("EnableGrooveStats") then
 											leaderboard[PLAYER_2] = leaderboard[PLAYER_2] < 4 and leaderboard[PLAYER_2] + 1 or 1
 											self:playcommand("Update")

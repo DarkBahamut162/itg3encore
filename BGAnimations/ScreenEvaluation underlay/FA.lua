@@ -27,13 +27,18 @@ return Def.ActorFrame{
 		File = "_r bold numbers",
 		Name="Score"..pname(player),
 		InitCommand=function(self)
-			self:diffuse(PlayerColor(nil)):valign(0)
+			self:diffuse(PlayerColor(nil)):valign(0):maxwidth(96):maxheight(11)
+			if ThemePrefs.Get("ShowPercentage") then
+				if getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(PLAYER_1) and PLAYER_1 or OtherPlayer[PLAYER_1])) == 2 then else
+					self:halign(1.05)
+				end
+			end
 			if isTopScreen("ScreenEvaluationWorkout") or isTopScreen("ScreenEvaluationCourseWorkout") then
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+88*WideScreenDiff()):zoom(1/3*WideScreenDiff())
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+88*WideScreenDiff()):zoom(2/3*WideScreenDiff())
 			elseif isTopScreen("ScreenEvaluationRave") then
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-196*WideScreenDiff() or SCREEN_CENTER_X+196*WideScreenDiff()):y(SCREEN_CENTER_Y+170*WideScreenDiff()):zoom(0.5*WideScreenDiff())
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-196*WideScreenDiff() or SCREEN_CENTER_X+196*WideScreenDiff()):y(SCREEN_CENTER_Y+170*WideScreenDiff()):zoom(WideScreenDiff())
 			else
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-199*WideScreenDiff() or SCREEN_CENTER_X+199*WideScreenDiff()):y(SCREEN_CENTER_Y+60*WideScreenDiff()):zoom(0.5*WideScreenDiff())
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-199*WideScreenDiff() or SCREEN_CENTER_X+199*WideScreenDiff()):y(SCREEN_CENTER_Y+60*WideScreenDiff()):zoom(WideScreenDiff())
 			end
 			local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 			local output = 0

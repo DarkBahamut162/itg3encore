@@ -12,7 +12,7 @@ local ss = 50
 local ani = false
 
 local cur = 0
-local c, cs
+local c,cs
 
 local cacheStepTypes = {
 	Dance = true,
@@ -33,6 +33,7 @@ local currentCacheVersion = getCacheVersion()
 local cacheIndex = 1
 local checkIndex = 1
 local startTime = 0
+local songs
 
 local InputHandler = function(event)
 	if not event.PlayerNumber or not event.button then return false end
@@ -115,7 +116,7 @@ return Def.ActorFrame{
 		InitCommand=function(self) self:x(SCREEN_LEFT+25*WideScreenDiff()*WideScreenDiff()):y(isFinal() and SCREEN_BOTTOM-66*WideScreenDiff() or SCREEN_BOTTOM-58*WideScreenDiff()):shadowlength(2):horizalign(left):maxwidth(SCREEN_WIDTH/3*2/WideScreenDiff()):zoom(0.5*WideScreenDiff()) end,
 		OnCommand=function(self) self:diffusealpha(0):sleep(0.5):linear(0.5):diffusealpha(1):playcommand("Check") end,
 		CheckCommand=function(self)
-			local songs = SONGMAN:GetAllSongs()
+			if not songs then songs = SONGMAN:GetAllSongs() end
 			for curSong=1,#songs do
 				local steps = songs[curSong]:GetAllSteps()
 				for curStep=1,#steps do
@@ -213,7 +214,7 @@ return Def.ActorFrame{
 		CheckCommand=function(self)
 			if cancel then self:queuecommand("Checked") return end
 
-			local songs = SONGMAN:GetAllSongs()
+			if not songs then songs = SONGMAN:GetAllSongs() end
 			if not songs or #songs == 0 then checked = true self:queuecommand("Checked") return end
 
 			startTime = GetTimeSinceStart()
@@ -222,13 +223,19 @@ return Def.ActorFrame{
 		end,
 		CheckBatchCommand=function(self)
 			if cancel then self:queuecommand("Checked") return end
+			if not songs then songs = SONGMAN:GetAllSongs() end
 
-			local songs = SONGMAN:GetAllSongs()
-			for curSong = checkIndex, math.min(checkIndex,#songs) do
-				local song = songs[curSong]
+			local totalSongs = #songs
+			local frameStart = GetTimeSinceStart()
+			local frameBudget = 0.01
+			local useQuickload = ThemePrefs.Get("UseStepCacheQuickload") and stepCache ~= nil
+			local allowAutogen = isEtterna("0.55")
+
+			while checkIndex <= totalSongs do
+				local song = songs[checkIndex]
 				if song then
 					local steps = song:GetAllSteps()
-					for curStep = 1, #steps do
+					for curStep = 1,#steps do
 						local step = steps[curStep]
 						if step and not (not isEtterna("0.55") and step:IsAutogen()) then
 							local stepType = split("_",step:GetStepsType())[2]
@@ -236,33 +243,25 @@ return Def.ActorFrame{
 								local filename = split("/",step:GetFilename())
 								if #filename >= 4 then
 									local cacheFile = getStepCacheFile(step)
-									if ThemePrefs.Get("UseStepCacheQuickload") and stepCache[cacheFile:sub(7)] then
-										local version = stepCache[cacheFile:sub(7)]["Version"]
-										if version == "0" then
-											unableToBeCachedTotal = unableToBeCachedTotal + 1
-										elseif not version or version ~= currentCacheVersion then
-											stepsToCache[#stepsToCache+1] = step
-											alreadyCachedTotal = alreadyCachedTotal + 1
-											cachedWrongVersionTotal = cachedWrongVersionTotal + 1
-										else
-											alreadyCachedTotal = alreadyCachedTotal + 1
-										end
+									local quickEntry = useQuickload and stepCache[cacheFile:sub(7)]
+									local version
+									if quickEntry then
+										version = quickEntry["Version"]
+									elseif FILEMAN:DoesFileExist(cacheFile) then
+										version = LoadModule("Config.Load.lua")("Version",cacheFile)
+									end
+
+									if not quickEntry and not FILEMAN:DoesFileExist(cacheFile) then
+										stepsToCache[#stepsToCache + 1] = step
+										toBeCachedTotal = toBeCachedTotal + 1
+									elseif version == "0" then
+										unableToBeCachedTotal = unableToBeCachedTotal + 1
+									elseif not version or version ~= currentCacheVersion then
+										stepsToCache[#stepsToCache + 1] = step
+										alreadyCachedTotal = alreadyCachedTotal + 1
+										cachedWrongVersionTotal = cachedWrongVersionTotal + 1
 									else
-										if not FILEMAN:DoesFileExist(cacheFile) then
-											stepsToCache[#stepsToCache+1] = step
-											toBeCachedTotal = toBeCachedTotal + 1
-										else
-											local version = LoadModule("Config.Load.lua")("Version",cacheFile)
-											if version == "0" then
-												unableToBeCachedTotal = unableToBeCachedTotal + 1
-											elseif not version or version ~= currentCacheVersion then
-												stepsToCache[#stepsToCache+1] = step
-												alreadyCachedTotal = alreadyCachedTotal + 1
-												cachedWrongVersionTotal = cachedWrongVersionTotal + 1
-											else
-												alreadyCachedTotal = alreadyCachedTotal + 1
-											end
-										end
+										alreadyCachedTotal = alreadyCachedTotal + 1
 									end
 								else
 									errorTotal = errorTotal + 1
@@ -270,21 +269,31 @@ return Def.ActorFrame{
 							end
 						end
 					end
-					steps = nil
 				end
+
+				checkIndex = checkIndex + 1
+
+				if (GetTimeSinceStart() - frameStart) >= frameBudget then break end
 			end
-			local percent = math.floor(checkIndex / #songs * 100)
-			self:settext(string.format("Checking StepCache...\n\n%d%%\n(%d/%d)\n\n%s seconds left",percent,checkIndex,#songs,math.max(0,math.floor((#songs-checkIndex)*((GetTimeSinceStart()-startTime)/checkIndex)+0.5))))
-			checkIndex = checkIndex + 1
-			if checkIndex > #songs then
-				local checkDuration = GetTimeSinceStart()-startTime
-				self:GetParent():GetChild("CheckTime"):settext("CHECK TIME "..string.format("%0.3f",checkDuration).." s ("..string.format("%0.3f",checkDuration/totalTypes["TOTAL"]*1000 or 0).." ms)"):addy(-(#types+2)*10):diffusealpha(0.75)
+
+			local processed = checkIndex - 1
+			local elapsed = GetTimeSinceStart() - startTime
+			local percent = math.floor(processed / totalSongs * 100)
+			local eta = processed > 0 and math.max(0,math.floor((totalSongs - processed) * (elapsed / processed) + 0.5)) or 0
+
+			self:settext(string.format("Checking StepCache...\n\n%d%%\n(%d/%d)\n\n%d seconds left",percent,processed,totalSongs,eta))
+
+			if checkIndex > totalSongs then
+				local totalLoaded = totalTypes["TOTAL"] or 0
+				local msPerStep = totalLoaded > 0 and (elapsed / totalLoaded * 1000) or 0
+				self:GetParent():GetChild("CheckTime"):settext(string.format("CHECK TIME %0.3f s (%0.3f ms)",elapsed,msPerStep)):addy(-(#types + 2) * 10):diffusealpha(0.75)
+
 				checked = true
 				songs = nil
 				if toBeCachedTotal == 0 and cachedWrongVersionTotal == 0 then updated = true end
 				self:queuecommand("Checked")
 			else
-				self:sleep(1/600):queuecommand("CheckBatch")
+				self:sleep(1/60):queuecommand("CheckBatch")
 			end
 		end,
 		CheckedCommand=function(self)
@@ -301,7 +310,7 @@ return Def.ActorFrame{
 			end
 
 			if not updated then
-				local add = "Would you like to\n"..typ.."\n the remaining steps?"
+				local add = "Would you like to\n"..typ.."\nthe remaining steps?"
 				self:GetParent():GetChild("Cursor"):queuecommand("Yes"):diffusealpha(1)
 				self:GetParent():GetChild("YES"):diffusealpha(1)
 				self:GetParent():GetChild("NO"):diffusealpha(1)
@@ -311,21 +320,31 @@ return Def.ActorFrame{
 			else
 				self:GetParent():GetChild("Cursor"):diffusealpha(1)
 				self:GetParent():GetChild("OK"):diffusealpha(1)
-				self:settext("The StepCache is up-to-date!")
+				if cancel then
+					self:settext("The check has been aborted!")
+				else
+					self:settext("The StepCache is up-to-date!")
+				end
 			end
 		end,
 		UpdateCommand=function(self)
 			if cancel or not stepsToCache or #stepsToCache == 0 then updated = true self:queuecommand("Updated") return end
 			setenv("cacheing",true)
 			startTime = GetTimeSinceStart()
+			checkIndex = 1
 			self:settext("Updating StepCache...\n\n0%\n(0/"..#stepsToCache..")"):queuecommand("CacheBatch")
 		end,
 		CacheBatchCommand=function(self)
 			if cancel then self:queuecommand("Updated") return end
 
-			local cacheTime, cachedTime
-			for i = cacheIndex, math.min(cacheIndex,#stepsToCache) do
-				local step = stepsToCache[i]
+			local totalSongs = #stepsToCache
+			local frameStart = GetTimeSinceStart()
+			local frameBudget = 0.01
+			local useQuickload = ThemePrefs.Get("UseStepCacheQuickload") and stepCache ~= nil
+			local allowAutogen = isEtterna("0.55")
+
+			while checkIndex <= totalSongs do
+				local step = stepsToCache[checkIndex]
 				if step then
 					cacheTime = GetTimeSinceStart()
 					local filePath = step:GetFilename():lower()
@@ -358,13 +377,24 @@ return Def.ActorFrame{
 					cachedTypes[stepType] = (cachedTypes[stepType] or 0) + 1
 					cachedTypes["TOTAL"] = (cachedTypes["TOTAL"] or 0) + 1
 				end
+
+				checkIndex = checkIndex + 1
+
+				if (GetTimeSinceStart() - frameStart) >= frameBudget then break end
 			end
-			local percent = math.floor( (cacheIndex-1) / #stepsToCache * 100 )
-			self:settext( string.format("Updating StepCache...\n\n%d%%\n(%d/%d)\n\n%d seconds left...",percent,cacheIndex,#stepsToCache,math.max(0,math.floor((#stepsToCache-cacheIndex)*((GetTimeSinceStart()-startTime)/cacheIndex)+0.5))))
-			cacheIndex = cacheIndex + 1
-			if cacheIndex > #stepsToCache then
-				local cacheDuration = GetTimeSinceStart()-startTime
-				self:GetParent():GetChild("CacheTime"):settext("Cache TIME "..string.format("%0.3f",cacheDuration).." s ("..string.format("%0.3f",cacheDuration/totalTypes["TOTAL"]*1000 or 0).." ms)"):addy(-(#types+3)*10):diffusealpha(0.75)
+
+			local processed = checkIndex - 1
+			local elapsed = GetTimeSinceStart() - startTime
+			local percent = math.floor(processed / totalSongs * 100)
+			local eta = processed > 0 and math.max(0,math.floor((totalSongs - processed) * (elapsed / processed) + 0.5)) or 0
+
+			self:settext(string.format("Updating StepCache...\n\n%d%%\n(%d/%d)\n\n%d seconds left...",percent,processed,totalSongs,eta))
+
+			if checkIndex > totalSongs then
+				local totalLoaded = cachedTypes["TOTAL"] or 0
+				local msPerStep = totalLoaded > 0 and (elapsed / totalLoaded * 1000) or 0
+				self:GetParent():GetChild("CacheTime"):settext(string.format("CACHE TIME %0.3f s (%0.3f ms)",elapsed,msPerStep)):addy(-(#types + 3) * 10):diffusealpha(0.75)
+
 				setenv("cacheing",false)
 				stepsToCache = nil
 				self:queuecommand("FinishUpdate")
@@ -388,7 +418,11 @@ return Def.ActorFrame{
 			if FILEMAN.FlushDirCache then FILEMAN:FlushDirCache("/Cache/Steps/") end
 			self:GetParent():GetChild("Cursor"):queuecommand("Ok"):diffusealpha(1)
 			self:GetParent():GetChild("OK"):diffusealpha(1)
-			self:settext("The StepCache has been updated!")
+			if cancel then
+				self:settext("The StepCache has been aborted!")
+			else
+				self:settext("The StepCache has been updated!")
+			end
 		end
 	},
 	Def.Sprite {

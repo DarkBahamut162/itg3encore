@@ -17,7 +17,7 @@ if ShowStandardDecoration("StageDisplay") then
 	}
 end
 
-local shiftHeld = { PLAYER_1 = false, PLAYER_2 = false }
+local shiftHeld = { [PLAYER_1] = false, [PLAYER_2] = false }
 local submitted = { [PLAYER_1] = false, [PLAYER_2] = false }
 local message = { [PLAYER_1] = nil, [PLAYER_2] = nil }
 local leaderboard = { [PLAYER_1] = getenv("SetScoreFA"..pname(PLAYER_1)) and 2 or 1, [PLAYER_2] = getenv("SetScoreFA"..pname(PLAYER_2)) and 2 or 1 }
@@ -36,16 +36,20 @@ local RPGnew = { [PLAYER_1] = nil, [PLAYER_2] = nil }
 local ITLold = { [PLAYER_1] = nil, [PLAYER_2] = nil }
 local ITLnew = { [PLAYER_1] = nil, [PLAYER_2] = nil }
 
-if ThemePrefs.Get("EnableGrooveStats") then
-	for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
-		local song = GAMESTATE:GetCurrentSong()
-		if song then
+if ThemePrefs.Get("EnableGrooveStats") or isStepManiaYOnline() then
+	local song = GAMESTATE:GetCurrentSong()
+	if song then
+		for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
 			local steps = GAMESTATE:GetCurrentSteps(pn)
 			if steps then
 				local filename = steps:GetFilename()
 				local filetype = filename:match("[^.]+$"):lower()
 				if filetype == "sm" or filetype == "ssc" or filetype == "edit" then
 					GSH[pn] = LoadFromCache(song,steps,"GrooveStatsHash")
+					if isStepManiaYOnline(pn) then
+						SMYCache[GSH[pn]] = nil
+						EXCache[GSH[pn]] = nil
+					end
 				else
 					GSH[pn] = ""
 				end
@@ -55,13 +59,13 @@ if ThemePrefs.Get("EnableGrooveStats") then
 end
 
 local InputHandler = function(event)
-	if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
-		if ThemePrefs.Get("KeyboardEnabled") then
+	if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline() then
+		if keyboardEnabled then
 			if string.find(event.DeviceInput.button,"shift") then
 				local pn = string.find(event.DeviceInput.button,"left") and PLAYER_1 or PLAYER_2
-				if GAMESTATE:IsHumanPlayer(pn) and ((GS and GS.IsConnected) or isOutFoxOnline()) then
+				if GAMESTATE:IsHumanPlayer(pn) and ((GS and GS.IsConnected) or isOutFoxOnline() or isStepManiaYOnline(pn)) then
 					if event.type == "InputEventType_FirstPress" then
-						if isOutFoxOnline() or isGrooveStats(pn) then
+						if isOutFoxOnline() or isGrooveStats(pn) or isStepManiaYOnline(pn) then
 							if not shiftHeld[pn] then MESSAGEMAN:Broadcast("OnlineOpened"..pname(pn)) end
 							shiftHeld[pn] = true
 						else
@@ -75,10 +79,10 @@ local InputHandler = function(event)
 			end
 			if string.find(event.DeviceInput.button,"ctrl") then
 				local pn = string.find(event.DeviceInput.button,"left") and PLAYER_1 or PLAYER_2
-				if GAMESTATE:IsHumanPlayer(pn) and ((GS and GS.IsConnected) or isOutFoxOnline()) and shiftHeld[pn] then
+				if GAMESTATE:IsHumanPlayer(pn) and ((GS and GS.IsConnected) or isOutFoxOnline() or isStepManiaYOnline(pn)) and shiftHeld[pn] then
 					if event.type == "InputEventType_FirstPress" then
-						if isOutFoxOnline() then
-							--leaderboard[pn] = leaderboard[pn] < 2 and leaderboard[pn] + 1 or 1
+						if isOutFoxOnline() then elseif isStepManiaYOnline(pn) then
+							leaderboard[pn] = leaderboard[pn] < 2 and leaderboard[pn] + 1 or 1
 						else
 							leaderboard[pn] = leaderboard[pn] < 4 and leaderboard[pn] + 1 or 1
 						end
@@ -88,9 +92,9 @@ local InputHandler = function(event)
 			end
 		else
 			if event.GameButton == "Select" then
-				if GAMESTATE:IsHumanPlayer(event.PlayerNumber) and ((GS and GS.IsConnected) or isOutFoxOnline()) then
+				if GAMESTATE:IsHumanPlayer(event.PlayerNumber) and ((GS and GS.IsConnected) or isOutFoxOnline() or isStepManiaYOnline(event.PlayerNumber)) then
 					if event.type == "InputEventType_FirstPress" then
-						if isOutFoxOnline() or isGrooveStats(event.PlayerNumber) then
+						if isOutFoxOnline() or isGrooveStats(event.PlayerNumber) or isStepManiaYOnline(event.PlayerNumber) then
 							if not shiftHeld[event.PlayerNumber] then MESSAGEMAN:Broadcast("OnlineOpened"..pname(event.PlayerNumber)) end
 							shiftHeld[event.PlayerNumber] = true
 						end
@@ -100,10 +104,10 @@ local InputHandler = function(event)
 					end
 				end
 			elseif event.GameButton == "MenuLeft" or event.GameButton == "MenuRight" then
-				if GAMESTATE:IsHumanPlayer(event.PlayerNumber) and ((GS and GS.IsConnected) or isOutFoxOnline()) and shiftHeld[event.PlayerNumber] then
+				if GAMESTATE:IsHumanPlayer(event.PlayerNumber) and ((GS and GS.IsConnected) or isOutFoxOnline() or isStepManiaYOnline(event.PlayerNumber)) and shiftHeld[event.PlayerNumber] then
 					if shiftHeld[event.PlayerNumber] and event.type == "InputEventType_FirstPress" then
-						if isOutFoxOnline() then
-							--leaderboard[event.PlayerNumber] = leaderboard[event.PlayerNumber] < 2 and leaderboard[event.PlayerNumber] + 1 or 1
+						if isOutFoxOnline() then elseif isStepManiaYOnline(event.PlayerNumber) then
+							leaderboard[event.PlayerNumber] = leaderboard[event.PlayerNumber] < 2 and leaderboard[event.PlayerNumber] + 1 or 1
 						else
 							direction[event.PlayerNumber] = event.GameButton == "MenuLeft" and -1 or 1
 							if direction[event.PlayerNumber] > 0 then
@@ -120,7 +124,7 @@ local InputHandler = function(event)
 	end
 end
 
-function CreateCommentString(player)
+local function CreateCommentString(player)
 	local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 	local comment = ""
 
@@ -171,20 +175,20 @@ local function processData(pn,data)
 		if data["rpg"] or data["itl"] then
 			if data["rpg"] and data["rpg"]["rpgLeaderboard"] then
 				for i=1,#(RPGCache[hash] or {}) do if RPGCache[hash][i]["isSelf"] then RPGold[pn] = RPGCache[hash][i]["rank"] end end
-				RPGCache[hash] = data["rpgLeaderboard"]
+				RPGCache[hash] = data["rpg"]["rpgLeaderboard"]
 				for i=1,#(RPGCache[hash] or {}) do if RPGCache[hash][i]["isSelf"] then RPGnew[pn] = RPGCache[hash][i]["rank"] end end
 			end
 			if data["itl"] and data["itl"]["itlLeaderboard"] then
 				for i=1,#(ITLCache[hash] or {}) do if ITLCache[hash][i]["isSelf"] then ITLold[pn] = ITLCache[hash][i]["rank"] end end
-				ITLCache[hash] = data["itlLeaderboard"]
+				ITLCache[hash] = data["itl"]["itlLeaderboard"]
 				for i=1,#(ITLCache[hash] or {}) do if ITLCache[hash][i]["isSelf"] then ITLnew[pn] = ITLCache[hash][i]["rank"] end end
 			end
 			if data["rpg"] and data["itl"] then
-				SCREENMAN:SystemMessage("RPG & ITL NOT SUPPORTED!")
+				SCREENMAN:SystemMessage("RPG & ITL NOT FULLY SUPPORTED!")
 			elseif data["rpg"] then
-				SCREENMAN:SystemMessage("RPG NOT SUPPORTED!")
+				SCREENMAN:SystemMessage("RPG FULLY NOT SUPPORTED!")
 			elseif data["itl"] then
-				SCREENMAN:SystemMessage("ITL NOT SUPPORTED!")
+				SCREENMAN:SystemMessage("ITL FULLY NOT SUPPORTED!")
 			end
 		end
 		local output = ""
@@ -211,14 +215,14 @@ local function AutoSubmitRequestProcessor_SM(res)
 			if GS[pn].ApiKey ~= "" then
 				submitted[pn] = true
 				local add = keyboardEnabled and "Hold "..(pn == PLAYER_1 and "Left" or "Right").." Shift for Leaderboard\nPress "..(pn == PLAYER_1 and "Left" or "Right").." CTRL to switch Leaderboards" or "Hold &SELECT; for Leaderboard\nPress &MENULEFT;/&MENURIGHT; to switch Leaderboards"
-				for pn in ivalues(GAMESTATE:GetHumanPlayers()) do MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Successful!\n"..add}) end
+				MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Successful!\n"..add})
 			end
 		end
 	else
 		for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
 			if GS[pn].ApiKey ~= "" then
 				local add = keyboardEnabled and "Hold "..(pn == PLAYER_1 and "Left" or "Right").." Shift for QR Code" or "Hold &SELECT; for QR Code"
-				for pn in ivalues(GAMESTATE:GetHumanPlayers()) do MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Failed!\n"..add}) end
+				MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Failed!\n"..add})
 			end
 		end
 	end
@@ -249,14 +253,10 @@ local function AutoSubmitRequestProcessor(res)
 				processData(pn,data[playerStr])
 			end
 		end
-		if res["status"] == "success" or not res.error or res.statusCode == 200 then
-			for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
-				if GS[pn].ApiKey ~= "" then
-					submitted[pn] = true
-					local add = keyboardEnabled and "Hold "..(pn == PLAYER_1 and "Left" or "Right").." Shift for Leaderboard\nPress "..(pn == PLAYER_1 and "Left" or "Right").." CTRL to switch Leaderboards" or "Hold &SELECT; for Leaderboard\nPress &MENULEFT;/&MENURIGHT; to switch Leaderboards"
-					for pn in ivalues(GAMESTATE:GetHumanPlayers()) do MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Successful!\n"..add}) end
-				end
-			end
+		if GS[pn].ApiKey ~= "" then
+			submitted[pn] = true
+			local add = keyboardEnabled and "Hold "..(pn == PLAYER_1 and "Left" or "Right").." Shift for Leaderboard\nPress "..(pn == PLAYER_1 and "Left" or "Right").." CTRL to switch Leaderboards" or "Hold &SELECT; for Leaderboard\nPress &MENULEFT;/&MENURIGHT; to switch Leaderboards"
+			MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Successful!\n"..add})
 		end
 	end
 end
@@ -286,7 +286,7 @@ local AutoSubmit = isITGmania() and RequestResponseActor()..{
 				local profileName = ""
 
 				if PROFILEMAN:IsPersistentProfile(pn) and PROFILEMAN:GetProfile(pn) then profileName = PROFILEMAN:GetProfile(pn):GetDisplayName() end
-				if GS[pn].ApiKey ~= "" and GSH[pn] ~= "" then
+				if GS[pn].ApiKey ~= "" and GSH[pn] and GSH[pn] ~= "" then
 					local faplus = getenv("SetScoreFA"..pname(pn))
 					local po = GAMESTATE:GetPlayerState(pn):GetPlayerOptions("ModsLevel_Preferred")
 
@@ -315,7 +315,7 @@ local AutoSubmit = isITGmania() and RequestResponseActor()..{
 					local add = ""
 					for i,error in pairs(checks) do
 						if not error then
-							output = addToOutput(add,THEME:GetString("ScreenEvaluation","QRInvalidScore"..i),"\n")
+							add = addToOutput(add,THEME:GetString("ScreenEvaluation","QRInvalidScore"..i),"\n")
 						end
 					end
 					MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "GrooveStats Not Valid!\n"..add})
@@ -358,6 +358,7 @@ local AutoSubmit = isITGmania() and RequestResponseActor()..{
 			maxLeaderboardResults=10,
 		}
 
+		local rate = tonumber(string.format("%.0f", GAMESTATE:GetSongOptionsObject("ModsLevel_Preferred"):MusicRate() * 100))
 		for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
 			local checks, valid = ValidForGrooveStats(pn,true)
 			local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(pn)
@@ -371,8 +372,8 @@ local AutoSubmit = isITGmania() and RequestResponseActor()..{
 				local profileName = ""
 				if PROFILEMAN:IsPersistentProfile(pn) and PROFILEMAN:GetProfile(pn) then profileName = PROFILEMAN:GetProfile(pn):GetDisplayName() end
 
-				if GS[pn].ApiKey ~= "" and GSH[pn] ~= "" then
-					data["player"..i] = {
+				if GS[pn].ApiKey ~= "" and GSH[pn] and GSH[pn] ~= "" then
+					data["player"..pn:sub(-1)] = {
 						chartHash=GSH[pn],
 						apiKey=GS[pn].ApiKey,
 						rate=rate,
@@ -390,7 +391,7 @@ local AutoSubmit = isITGmania() and RequestResponseActor()..{
 					local add = ""
 					for i,error in pairs(checks) do
 						if not error then
-							output = addToOutput(add,THEME:GetString("ScreenEvaluation","QRInvalidScore"..i),"\n")
+							add = addToOutput(add,THEME:GetString("ScreenEvaluation","QRInvalidScore"..i),"\n")
 						end
 					end
 					MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "GrooveStats Not Valid!\n"..add})
@@ -413,20 +414,24 @@ local AutoSubmit = isITGmania() and RequestResponseActor()..{
 
 local ONLINE = Def.ActorFrame{}
 
-if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
+if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline() then
+	ONLINE = Def.ActorFrame{
+		OnCommand=function() SCREENMAN:GetTopScreen():AddInputCallback(InputHandler) end,
+		OffCommand=function() SCREENMAN:GetTopScreen():RemoveInputCallback(InputHandler) end
+	}
 	for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
+		local multi = pn==PLAYER_1 and 1 or -1
+		local add = pn==PLAYER_1 and 0 or SCREEN_CENTER_X
 		ONLINE[#ONLINE+1] = Def.ActorFrame{
 			Name="Online"..pname(pn),
-			OnCommand=function() SCREENMAN:GetTopScreen():AddInputCallback(InputHandler) end,
-			OffCommand=function() SCREENMAN:GetTopScreen():RemoveInputCallback(InputHandler) end,
 			Def.ActorFrame{
 				Name="Main"..pname(pn),
-				InitCommand=function(self) self:x(SCREEN_CENTER_X-210*WideScreenDiff()):y(SCREEN_CENTER_Y-66*WideScreenDiff()):zoom(2/3*WideScreenDiff()):addx(-SCREEN_CENTER_X) end,
-				["OnlineOpened"..pname(pn).."MessageCommand"]=function(self) self:stoptweening():stopeffect():decelerate(0.1):x(210*WideScreenDiff()) end,
-				["OnlineClosed"..pname(pn).."MessageCommand"]=function(self) self:accelerate(0.1):addx(-SCREEN_CENTER_X) end,
+				InitCommand=function(self) self:x(SCREEN_CENTER_X-(210*WideScreenDiff()*multi)):y(SCREEN_CENTER_Y-66*WideScreenDiff()):zoom(2/3*WideScreenDiff()):addx(-SCREEN_CENTER_X*multi) end,
+				["OnlineOpened"..pname(pn).."MessageCommand"]=function(self) self:stoptweening():stopeffect():decelerate(0.1):x(add+210*WideScreenDiff()) end,
+				["OnlineClosed"..pname(pn).."MessageCommand"]=function(self) self:stoptweening():stopeffect():accelerate(0.1):x(add+210*WideScreenDiff()-SCREEN_CENTER_X*multi) end,
 				Def.ActorFrame{
 					Name="Unsubmitted",
-					Condition=GAMESTATE:IsHumanPlayer(pn) and (isGrooveStats(pn) or isOutFoxOnline()),
+					Condition=GAMESTATE:IsHumanPlayer(pn) and (isGrooveStats(pn) or isOutFoxOnline() or isStepManiaYOnline(pn)),
 					Def.Sprite { Texture="main" },
 					Def.ActorFrame{
 						Name="QR",
@@ -450,10 +455,12 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 					OnCommand=function(self)
 						local output = ""
 						local coloring = {}
-						if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
+						if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline(pn) then
 							local scores
 
-							if isOutFoxOnline() then
+							if isStepManiaYOnline(pn) then
+								--
+							elseif isOutFoxOnline() then
 								local key
 								if KEY[pn] then
 									key = KEY[pn]
@@ -461,7 +468,7 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 									local StepsOrTrail = GAMESTATE:IsCourseMode() and GAMESTATE:GetCurrentTrail(pn) or GAMESTATE:GetCurrentSteps(pn)
 									if not GAMESTATE:IsCourseMode() then key = StepsOrTrail:GetChartKey() end
 								end
-								if getenv("SetScoreFA"..pname(pn)) then scores = EXCache[key] else scores = OFCache[key] end
+								if leaderboard[pn] == 1 then scores = OFCache[key] else scores = EXCache[key] end
 							else
 								local key = GSH[pn]
 								if leaderboard[pn] == 1 then
@@ -481,15 +488,14 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 									local begin = string.len(''..output) or 0
 									local add = scores[i]["rate"] and " | x"..string.format("%1.1f",scores[i]["rate"]) or ""
 									output = addToOutput(output,"#"..scores[i]["rank"].." | "..string.format("%03.2f%%",scores[i]["score"]/100).." | "..GetMachineTag(scores[i])..add.." | "..scores[i]["date"],"\n")
-									update = scores[i]["score"]/100
 									if scores[i]["isFail"] or scores[i]["isRival"] or scores[i]["isSelf"] then
 										coloring[#coloring+1] = {FIRST = begin, LAST = string.len(''..output)-begin, COLOR = scores[i]["isFail"] and color("#FF0000") or scores[i]["isRival"] and color("#AA00AA") or scores[i]["isSelf"] and color("#00FF00") or color("#FFFFFF")}
 									end
 								end
 								if output == "" then output = "NO SCORES" end
 							else
-								if isOutFoxOnline() then
-									--leaderboard[pn] = leaderboard[pn] < 2 and leaderboard[pn] + 1 or 1
+								if isOutFoxOnline() then elseif isStepManiaYOnline(pn) then
+									leaderboard[pn] = leaderboard[pn] < 2 and leaderboard[pn] + 1 or 1
 								else
 									leaderboard[pn] = leaderboard[pn] < 4 and leaderboard[pn] + 1 or 1
 									self:queuecommand("On")
@@ -530,9 +536,11 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 						["OnlineOpened"..pname(pn).."MessageCommand"]=function(self) self:playcommand("On") end,
 						OnCommand=function(self)
 							local output = ""
-							if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
+							if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline(pn) then
 								if submitted[pn] then
-									if isOutFoxOnline() then
+									if isStepManiaYOnline(pn) then
+										--
+									elseif isOutFoxOnline() then
 										if KEY[pn] then
 											local key = KEY[pn]
 											local text = leaderboard[pn] == 1 and "OutFox Online (ITG)" or "OutFox Online (FA+)"
@@ -563,7 +571,7 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 									end
 								else
 									output = ""
-									if isOutFoxOnline() then
+									if isStepManiaYOnline(pn) or isOutFoxOnline() then
 										self:settext(message[pn] or ""):visible(true)
 										--if output == "" then self:GetParent():GetParent():GetChild("Unsubmitted"):GetChild("QR"):visible(false) end
 									else
@@ -622,10 +630,8 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 												OFCache[key]=newDATA
 												OFCaching[key] = false
 											end
-											for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
-												local add = keyboardEnabled and "Hold "..(pn == PLAYER_1 and "Left" or "Right").." Shift for Leaderboard" or "Hold &SELECT; for Leaderboard"
-												MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Successful!"..add})
-											end
+											local add = keyboardEnabled and "Hold "..(pn == PLAYER_1 and "Left" or "Right").." Shift for Leaderboard" or "Hold &SELECT; for Leaderboard"
+											MESSAGEMAN:Broadcast("Submit"..pname(pn),{Message = "Submit Successful!\n"..add})
 											submitted[pn] = true
 										end,
 										OnFail = function(data)
@@ -644,7 +650,7 @@ if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
 	end
 end
 
-if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() then
+if ThemePrefs.Get("EnableGrooveStats") or isOutFoxOnline() or isStepManiaYOnline() then
 	return Def.ActorFrame{
 		loadfile(THEME:GetPathB("","_coins"))(),
 		t,

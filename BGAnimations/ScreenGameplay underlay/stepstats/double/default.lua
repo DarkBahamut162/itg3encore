@@ -63,7 +63,7 @@ else
 	target = THEME:GetMetric("PlayerStageStats", "GradePercentTier" .. string.format("%02d", 18-(getenv("SetPacemaker"..pname(pn)) or 0)))
 end
 local TotalSteps = 0
-local faplus = getenv("SetScoreFA"..pname(pn))
+local faplus = getenv("SetScoreFA"..pname(pn)) or forceFA(pn)
 local highscoredata = {}
 local targetdata = {}
 

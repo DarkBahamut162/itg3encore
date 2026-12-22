@@ -1,20 +1,8 @@
--- Pester Kyzentun for an explanation if you need to customize this screen.
--- Also, this might be rewritten to us a proper customizable lua menu system
--- in the future.
-
--- Copy this file into your theme, then modify as needed to suit your theme.
--- Each of the things on this list has a comment marking it, so you can
--- quickly find it by searching.
--- Things you will want to change:
--- 1.  The Numpad
--- 2.  The Cursor
--- 3.  The Menu Items
--- 4.  The Menu Values
--- 4.1  The L/R indicators
--- 5.  The Menu Fader
-
 local profile,master,profile_id,OF
 local inputTypes = {"Keyboard Player","Pad Player","Controller Player"}
+local isRemote = false
+local token
+local remoteProfile = ""
 local GS_
 
 if getenv("EditUSBProfile") then
@@ -58,24 +46,29 @@ if ThemePrefs.Get("EnableGrooveStats") then
 		end
 	end
 elseif isOutFoxOnline() then
-	local ProfileSlot = {
-		[PLAYER_1] = "ProfileSlot_Player1",
-		[PLAYER_2] = "ProfileSlot_Player2"
-	}
-	if ProfileSlot[master] then
-		local path = PROFILEMAN:GetProfileDir(ProfileSlot[master]).."Type.ini"
-		if FILEMAN:DoesFileExist(path) then
-			OF = IniFile.ReadFile(path)
+	local path = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..master:sub(-1)).."Type.ini"
+	if FILEMAN:DoesFileExist(path) then
+		OF = IniFile.ReadFile(path)
+	end
+elseif isStepManiaY() then
+	STEPMANIAY:RefreshProfiles()
+	local path = split("/",PROFILEMAN:LocalProfileIDToDir(profile_id))
+	token = STEPMANIAY:GetProfileSessionToken(profile_id)
+	local remote = FILEMAN:GetDirListing("/Save/StepManiaY/RemoteProfiles/",true,true)
+	local current = path[#path-1]
+	for folder in ivalues(remote) do
+		if FILEMAN:DoesFileExist(folder.."/kept.txt") then
+			local kept = lua.ReadFile(folder.."/kept.txt")
+			if kept == current then
+				isRemote = true
+				folder = split("/",folder)
+				remoteProfile = folder[#folder]
+				break
+			end
 		end
 	end
 end
 
--- 1.  The Numpad
--- This is what sets up how the numpad looks.  See Scripts/04 NumPadEntry.lua
--- for a full description of how to customize a NumPad.
--- Note that if you provide a custom prompt actor for the NumPad, it must
--- have a SetCommand because the NumPad is used any time the player needs to
--- enter a number, and the prompt is updated by running its SetCommand.
 local number_entry = new_numpad_entry{
 	Name = "number_entry",
 	InitCommand=function(self) self:diffusealpha(0):xy(_screen.cx,_screen.cy):zoom(WideScreenDiff_(16/10)) end,
@@ -184,6 +177,15 @@ if isOutFox() and profile_id then
 			return ProfileImage and string.gsub(ProfileImage,"/Appearance/Avatars/","") or "default"
 		end,
 		screen_name = "ScreenAvatarImageSelection"
+	}
+end
+if isStepManiaY() then
+	menu_items[#menu_items+1] = {
+		name = "sync",
+		get = function()
+			return token and "Linked" or "Unlinked"
+		end,
+		item_type = "sync"
 	}
 end
 menu_items[#menu_items+1] = {
@@ -334,6 +336,22 @@ local function input(event)
 				update_list_cursor()
 			elseif item.item_type == "menu" then
 				exit_screen(item.screen_name)
+			elseif item.item_type == "sync" then
+					lua.ReportScriptError("profile_id "..profile_id)
+				if token then
+					lua.ReportScriptError("SignOutProfile")
+					--STEPMANIAY:SignOutProfile(profile_id)
+				else
+					lua.ReportScriptError("StartProfileLink")
+					--STEPMANIAY:StartProfileLink(profile_id)
+					if profile_id then
+						for profile in ivalues(STEPMANIAY:GetProfiles()) do
+							if profile.Id == profile_id then
+								lua.ReportScriptError(rin_inspect(profile))
+							end
+						end
+					end
+				end
 			elseif item.item_type == "exit" then
 				exit_screen()
 			end
@@ -436,27 +454,16 @@ local args = {
 	}
 }
 
--- Note that the "character" item in the menu only shows up if there are
--- characters to choose from.  You might want to adjust positioning for that.
 local itemspacing = 56/2
 
 for i,item in ipairs(menu_items) do
 	local item_y = menu_start + ((i-1) * itemspacing)
-	-- 3.  The Menu Items
-	-- This creates the actor that will be used to show each item on the menu.
 	local menuitemnew
 	if item.get then
 		local value_text = type(item.get) == "string" and item_value_to_text(item,profile[item.get](profile)) or item.get()
-		-- 4.  The Menu Values
-		-- Each of the values needs to have a SetCommand so it can be updated
-		-- when the player changes it.
-		-- And ActorFrame is used because values for list items need to have
-		-- left/right indicators for when the player is making a choice.
 		local value_args = {
 			Name = "value_" .. item.name,
 			InitCommand=function(self)
-				-- Note that the ActorFrame is being added to the list menu_values
-				-- so it can be easily fetched and updated when the value changes.
 				menu_values[i] = self
 				self:x(value_x):diffusealpha(0):linear(0.2):diffusealpha(1)
 			end,
@@ -470,18 +477,6 @@ for i,item in ipairs(menu_items) do
 			}
 		}
 		if item.item_type == "list" then
-			-- 4.1  The L/R indicators
-			-- The L/R indicators are there to tell the player when there is a
-			-- choice to the left or right of the choice they are on.
-			-- Note that they are placed inside the ActorFrame for the value, so
-			-- when commands are played on the ActorFrame, they are played for the
-			-- indicators too.
-			-- The commands are ShowLeft, HideLeft, PressLeft, and the same for
-			-- Right.
-			-- Note that the right indicator has a SetCommand so it sees when the
-			-- value changes and checks the new width to position itself.
-			-- Show/Hide is only played when the indicator changes state.
-			-- Command execution order: Set, Show/Hide (if change occurred), Press
 			value_args[#value_args+1] = Def.ActorMultiVertex{
 				InitCommand= function(self)
 					self:SetVertices{
@@ -542,12 +537,6 @@ for i,item in ipairs(menu_items) do
 			Font = "Common Normal",
 			Text = THEME:GetString("ScreenOptionsCustomizeProfile",item.name),
 			InitCommand=function(self)
-				-- Note that the item adds itself to the list menu_item_actors.  This
-				-- is so that when the cursor is moved, the appropriate item can be
-				-- easily fetched for positioning and sizing the cursor.
-				-- Note the ActorFrames have a width of 1 unless you set it, so when
-				-- you change this from an BitmapText to a ActorFrame, you will have
-				-- to make the FitCommand of your cursor look at the children.
 				menu_item_actors[i] = self
 				self:x(value_x-16):diffuse(Color.White):horizalign(right):zoom(0.75*WideScreenDiff_(16/10)):diffusealpha(0):linear(0.2):diffusealpha(1)
 			end,
@@ -643,15 +632,33 @@ args[#args+1] = Def.ActorFrame{
 			Text = (OF and OF.Online and OF.Online.Token ~= "") and OF.Online.Token:sub(1,6).."..."..OF.Online.Token:sub(-6) or "--empty--",
 			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,(OF.Online and OF.Online.InputType) and 172 or 154):halign(1):shadowlength(3):diffuse(color("#AACCFF")) end
 		}
+	},
+	Def.ActorFrame{
+		Condition=isStepManiaY(),
+		Def.Sprite{
+			InitCommand=function(self)
+				self:Load(THEME:GetPathG("SMY","Online"))
+				if isRemote then
+					self:diffuseleftedge(Alpha(color("#00FFFF"),token and 1 or 0.5)):diffuserightedge(Alpha(color("#FF00FF"),token and 1 or 0.5))
+				else
+					self:diffuse(color("#FF0000"))
+				end
+			end,
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,136):blend(Blend.Add):halign(1):setsize(128,128) end
+		},
+		Def.BitmapText{
+			Font = "Common Normal",
+			Text = isRemote and "Remote "..(token and "& Linked" or "& Unlinked").." As" or "Local",
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,isRemote and 118 or 136):halign(1):shadowlength(3):diffuse(isRemote and Alpha(color("#00FFFF"),token and 1 or 0.5) or color("#FF0000")) end
+		},
+		Def.BitmapText{
+			Font = "Common Normal",
+			Text = isRemote and remoteProfile or "",
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,154):halign(1):shadowlength(3):diffuse(Alpha(color("#FF00FF"),token and 1 or 0.5)) end
+		}
 	}
 }
 
--- 5.  The Menu Fader
--- This is just something to tell the player that the menu is no longer
--- active because they are interacting with the numpad.
--- Default is to just fade this in over the top of the menu.  If you want
--- something different, change the places in the input function that call
--- fade_actor_to to do what you want with the fader.
 args[#args+1]= Def.Quad{
 	Name = "fader",
 	InitCommand=function(self)

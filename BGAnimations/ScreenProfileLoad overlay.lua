@@ -4,6 +4,33 @@ if showSummary then SetAllowLateJoin(false) end
 DefaultLuaModifiers = IniFile.ReadFile("Save/DefaultLuaModifiers.ini")["LuaOptions"]
 
 return Def.ActorFrame{
+	OnCommand=function()
+		if isITGmania() then
+			local counter = 0
+			for _,entry in pairs(SERIES) do
+				counter = counter + 1
+			end
+			if counter == 0 then
+				for group in ivalues(isDouble() and SongGroupsDouble or SongGroupsSingle) do
+					if FILEMAN:DoesFileExist("Songs/"..group.."/Pack.ini") then
+						local pack = RageFileUtil.CreateRageFile()
+						if pack:Open("Songs/"..group.."/Pack.ini",1) then
+							local file = split("\n",pack:Read():gsub("%\r",""))
+							for line in ivalues(file) do
+								if line:find("^Series=") then
+									local top = line:gsub("^Series=","")
+									if not SERIES[top] then SERIES[top] = {} end
+									SERIES[top][#SERIES[top]+1]=group
+								end
+							end
+							pack:Close()
+						end
+						pack:destroy()
+					end
+				end
+			end
+		end
+	end,
 	OffCommand=function()
 		for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
 			if showSummary and GAMESTATE:IsEventMode() then

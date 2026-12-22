@@ -27,7 +27,7 @@ local InputHandler = function(event)
 						setenv("Restarting",true)
 						c.Restart:diffusealpha(1)
 					elseif event.DeviceInput.button == "DeviceButton_p" then
-						if isITGmaniaOnline() then
+						if isITGmaniaOnline() or isStepManiaYOnline() then
 							if isStepMania(20160400) then SCREENMAN:PlayInvalidSound() else SOUND:PlayOnce(THEME:GetPathS('Common',"invalid")) end
 						else
 							practice = true
@@ -57,7 +57,7 @@ local InputHandler = function(event)
 			end
 			if effectUp then
 				if event.GameButton == "Select" and not practice then
-					if isITGmaniaOnline() then
+					if isITGmaniaOnline() or isStepManiaYOnline() then
 						if isStepMania(20160400) then SCREENMAN:PlayInvalidSound() else SOUND:PlayOnce(THEME:GetPathS('Common',"invalid")) end
 					else
 						practice = true
@@ -424,8 +424,12 @@ return Def.ActorFrame{
 	Etterna,
 	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/Score"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1)},
 	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/Score"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2)},
-	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/FA"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and getenv("SetScoreFA"..pname(PLAYER_1))},
-	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/FA"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and getenv("SetScoreFA"..pname(PLAYER_2))},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueScore"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and ThemePrefs.Get("ShowPercentage")},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueScore"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and ThemePrefs.Get("ShowPercentage")},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/FA"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and (getenv("SetScoreFA"..pname(PLAYER_1)) or forceFA(PLAYER_1))},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/FA"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and (getenv("SetScoreFA"..pname(PLAYER_2)) or forceFA(PLAYER_2))},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueFA"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and (getenv("SetScoreFA"..pname(PLAYER_1)) or forceFA(PLAYER_1)) and ThemePrefs.Get("ShowPercentage")},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueFA"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and (getenv("SetScoreFA"..pname(PLAYER_2)) or forceFA(PLAYER_2)) and ThemePrefs.Get("ShowPercentage")},
 	Def.BitmapText {
 		Name="Restart",
 		File = "_v 26px bold shadow",

@@ -324,7 +324,7 @@ local function GetVerticesOffsetDot(pn)
 	local max = TotalPossibleStepSeconds()
 	local min = CalcMinusStepSeconds(pn)
 	local JudgeScale = isOutFoxV(20230624) and GAMESTATE:GetPlayerState(pn):GetPlayerOptions("ModsLevel_Preferred"):JudgeScale() or 1
-	local jugd = getenv("SetScoreFA"..pname(pn)) and {{W0*JudgeScale+Wadd,color("#7BE8FF")},{W1*JudgeScale+Wadd,color("#FFFFFF")}} or {{W1*JudgeScale+Wadd,color("#7BE8FF")}}
+	local jugd = (getenv("SetScoreFA"..pname(pn)) or forceFA(pn)) and {{W0*JudgeScale+Wadd,color("#7BE8FF")},{W1*JudgeScale+Wadd,color("#FFFFFF")}} or {{W1*JudgeScale+Wadd,color("#7BE8FF")}}
 	jugd[#jugd+1]={W2*JudgeScale+Wadd,color("#FFA959")}
 	jugd[#jugd+1]={W3*JudgeScale+Wadd,color("#67FF19")}
 	jugd[#jugd+1]={W4*JudgeScale+Wadd,color("#D366FF")}
@@ -412,7 +412,7 @@ local function GetVerticesOffsetLine(pn)
     local vertices = {}
 	local max = 0
 	local JudgeScale = isOutFoxV(20230624) and GAMESTATE:GetPlayerState(pn):GetPlayerOptions("ModsLevel_Preferred"):JudgeScale() or 1
-	local jugd = getenv("SetScoreFA"..pname(pn)) and {{W0*JudgeScale+Wadd,color("#7BE8FF")},{W1*JudgeScale+Wadd,color("#FFFFFF")}} or {{W1*JudgeScale+Wadd,color("#7BE8FF")}}
+	local jugd = (getenv("SetScoreFA"..pname(pn)) or forceFA(pn)) and {{W0*JudgeScale+Wadd,color("#7BE8FF")},{W1*JudgeScale+Wadd,color("#FFFFFF")}} or {{W1*JudgeScale+Wadd,color("#7BE8FF")}}
 	jugd[#jugd+1]={W2*JudgeScale+Wadd,color("#FFA959")}
 	jugd[#jugd+1]={W3*JudgeScale+Wadd,color("#67FF19")}
 	jugd[#jugd+1]={W4*JudgeScale+Wadd,color("#D366FF")}
@@ -522,14 +522,15 @@ local function GetVerticesTimingTime(pn)
 	local graphW = 192/2
     local vertices = {}
     local lines = isOutFox(20201100)
-	local isFA = getenv("SetScoreFA"..pname(pn))
+	local isFA = getenv("SetScoreFA"..pname(pn)) or forceFA(pn)
 	local JudgmentNumber = {
 		["TapNoteScore_Miss"] = 1,
 		["TapNoteScore_W5"] = 2,
 		["TapNoteScore_W4"] = 3,
 		["TapNoteScore_W3"] = 4,
 		["TapNoteScore_W2"] = 5,
-		["TapNoteScore_W1"] = 6
+		["TapNoteScore_W1"] = 6,
+		["TapNoteScore_W0"] = 7
 	}
 
 	local timings = {}

@@ -106,10 +106,12 @@ local function CreditsText(pn)
 				if ThemePrefs.Get("EnableGrooveStats") then MESSAGEMAN:Broadcast("GrooveStatsUpdate") end
 				if PROFILEMAN:IsPersistentProfile(pn) then
 					local data = nil
-					if isStepManiaY() and STEPMANIAY:IsSignedIn(pn) then
-						MESSAGEMAN:Broadcast("SMY"..pname(pn).."Visible",{COLOR=STEPMANIAY:IsOnline() and Color("Green") or Color("Red")})
-					else
-						MESSAGEMAN:Broadcast("SMY"..pname(pn).."Invisible")
+					if isStepManiaY() then
+						if STEPMANIAY:IsSignedIn(pn) then
+							MESSAGEMAN:Broadcast("SMY"..pname(pn).."Visible",{COLOR=STEPMANIAY:IsOnline() and Color("Green") or Color("Red")})
+						else
+							MESSAGEMAN:Broadcast("SMY"..pname(pn).."Invisible")
+						end
 					end
 					if str == "" then str = "PLAYER "..(pn == PLAYER_1 and "1" or "2") end
 					if isStepManiaY() then

@@ -1,10 +1,14 @@
 local selected
 local playerReady
 local signin = {[PLAYER_1]=false,[PLAYER_2]=false}
+--local unjoin = {[PLAYER_1]=false,[PLAYER_2]=false}
+--GAMESTATE:UnjoinPlayer(pn)
 
 if not isEtterna("0.55") and GAMESTATE:IsAnyHumanPlayerUsingMemoryCard() then
 	GAMESTATE:LoadProfiles()
 end
+
+if isStepManiaY() then STEPMANIAY:RefreshProfiles() end
 
 function LoadCard(cColor,Player)
 	return Def.ActorFrame {

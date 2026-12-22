@@ -136,7 +136,7 @@ local SN = {
 
 return Def.ActorFrame{
 	OnCommand=function(self)
-		self:visible(isGamePlay() and getenv("SetScoreFA"..pname(player)))
+		self:visible(isGamePlay() and (getenv("SetScoreFA"..pname(player)) or forceFA(player)))
 		if isGamePlay() or isSurvival(player) then self:SetUpdateFunction(UpdateScore) end
 		if IsIIDXFrame(PLAYER_1) then self:visible(false) end
 		if scoreType == 4 or scoreType == 5 or scoreType == 6 or scoreType == 7 then
@@ -243,6 +243,7 @@ return Def.ActorFrame{
 				W1Count = param.W1
 				WXCount = param.WX
 				W0Percent = scale(W0Total/(W0Total+(WXCount-W0Count)),0.4,1.0,0.85,1.0)
+				self:stoptweening():playcommand("RedrawScore")
 			end
 		end,
 		RedrawScoreCommand=function(self)
