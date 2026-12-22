@@ -52,11 +52,25 @@ return Def.ActorFrame{
 					if topscreen then
 						local wheel = topscreen.GetMusicWheel and topscreen:GetMusicWheel() or nil
 						if wheel then
-							local songs = SONGMAN:GetSongsInGroup(wheel:GetSelectedSection())
-							for s=1,#songs do
-								if songs[s]:HasStepsType(stepsType) then
-									length[1] = length[1] + songs[s]:MusicLengthSeconds()
-									length[2] = length[2] + (songs[s]:GetFirstSecond() > songs[s]:GetLastSecond() and 0 or songs[s]:GetLastSecond()-songs[s]:GetFirstSecond())
+							local selection = wheel:GetSelectedSection()
+							if ToEnumShortString(wheel:GetSelectedType()) == "ParentSection" then
+								local packs = SERIES and SERIES[selection] or {}
+								for pack in ivalues(packs) do
+									local songs = SONGMAN:GetSongsInGroup(pack)
+									for s=1,#songs do
+										if songs[s]:HasStepsType(stepsType) and UNLOCKMAN:IsSongLocked(songs[s]) == 0 then
+											length[1] = length[1] + songs[s]:MusicLengthSeconds()
+											length[2] = length[2] + (songs[s]:GetFirstSecond() > songs[s]:GetLastSecond() and 0 or songs[s]:GetLastSecond()-songs[s]:GetFirstSecond())
+										end
+									end
+								end
+							else
+								local songs = SONGMAN:GetSongsInGroup(selection)
+								for s=1,#songs do
+									if songs[s]:HasStepsType(stepsType) and UNLOCKMAN:IsSongLocked(songs[s]) == 0 then
+										length[1] = length[1] + songs[s]:MusicLengthSeconds()
+										length[2] = length[2] + (songs[s]:GetFirstSecond() > songs[s]:GetLastSecond() and 0 or songs[s]:GetLastSecond()-songs[s]:GetFirstSecond())
+									end
 								end
 							end
 						end

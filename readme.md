@@ -202,6 +202,8 @@ Shows **earlies** and **lates** of any timing window **during evaluation** exclu
     - Judgment Lined *(Added)*
 - **ShowOffsetGraphics:**
 Shows **Error & Judgment** Graphics close to the shown **earlies** and **lates**
+- **ShowPercentage:**
+Shows **Percentage** of the current score if the **ScoreType** isn't **Percent**
 - **ShowSurvivedTime:**
 Shows **Survived Time** out of **Total Time** if failed between **LifeGraph** and **ComboGraph**
   - If cleared, only shows **Total Time** instead
