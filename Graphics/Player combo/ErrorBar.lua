@@ -25,7 +25,7 @@ local filterAlpha = tonumber(getenv("ScreenFilter"..pname(player)) or 0)
 local filterWidth = GetTrueWidth(player)
 local currentTick = 1
 
-local faplus = getenv("SetScoreFA"..pname(player)) or false
+local faplus = getenv("SetScoreFA"..pname(player)) or forceFA(player) or false
 
 local timing = GetTimingDifficulty()
 local timingChange = { 1.50,1.33,1.16,1.00,0.84,0.66,0.50,0.33,0.20 }

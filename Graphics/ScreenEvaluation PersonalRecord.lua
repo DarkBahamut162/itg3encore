@@ -63,7 +63,7 @@ if getenv("EvalCombo"..pname(player)) then
 			end
 
 			local W0Count = getenv("W0"..pname(player))
-			if getenv("SetScoreFA"..pname(player)) then
+			if getenv("SetScoreFA"..pname(player)) or forceFA(player) then
 				if tonumber(FAplus[player][category][arr[3]] and FAplus[player][category][arr[3]][songDir] or 0) < W0Count then
 					if not FAplus[player][category][arr[3]] then FAplus[player][category][arr[3]] = {} end
 					FAplus[player][category][arr[3]][songDir] = W0Count

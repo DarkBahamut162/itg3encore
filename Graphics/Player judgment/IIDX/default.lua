@@ -2,7 +2,7 @@ local C
 local player = ...
 local screen
 local glifemeter = 100
-local faplus = getenv("SetScoreFA"..pname(player)) or ThemePrefs.Get("EnableGrooveStats") or isITGmaniaOnline()
+local faplus = getenv("SetScoreFA"..pname(player)) or ThemePrefs.Get("EnableGrooveStats") or forceFA(player)
 local adjust = 0.8
 local brightness = tonumber(getenv("IIDXJudgmentBrightness"..pname(player))) or 1.0
 
@@ -310,7 +310,7 @@ return Def.ActorFrame{
 					setenv("check"..pname(player),false)
 				end
 			end
-			local curCombo = PSS:GetCurrentCombo()
+			local curCombo = STATSMAN:GetCurStageStats():GetPlayerStageStats(player):GetCurrentCombo()
 			local output = (judgment and JUDGMENT[WX].."x" or "")..((COMBO[WX] and combo) and curCombo or "")
 			self:GetChild("_C0"):settext(output)
 			self:GetChild("_C1"):visible(current == 1):settext(output)

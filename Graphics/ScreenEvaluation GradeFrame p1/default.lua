@@ -145,7 +145,7 @@ if columnInfo then
 end
 
 showOffset = showOffset and offsetInfo and #offsetInfo > 0 and (counter+misses) > 0 and getenv("EvalComboP1")
-local faplus = getenv("SetScoreFA"..pname(PLAYER_1))
+local faplus = getenv("SetScoreFA"..pname(PLAYER_1)) or forceFA(PLAYER_1)
 local c
 
 local width = {
@@ -834,7 +834,7 @@ return Def.ActorFrame{
 			OnCommand=function(self)
 				local judgments = {}
 
-				if getenv("SetScoreFA"..pname(PLAYER_1)) then
+				if faplus then
 					judgments[#judgments+1]=(showAll and (earlyP1["TapNoteScore_W0"] + lateP1["TapNoteScore_W0"] + perfectP1) or (early["TapNoteScore_W0"] + late["TapNoteScore_W0"]) + perfect)/(showAll and maxP1 or max)*100
 					judgments[#judgments+1]=(showAll and (earlyP1["TapNoteScore_W1"] + lateP1["TapNoteScore_W1"]) or (early["TapNoteScore_W1"] + late["TapNoteScore_W1"]))/(showAll and maxP1 or max)*100
 				else
@@ -881,11 +881,11 @@ return Def.ActorFrame{
 						last = GAMESTATE:GetCurrentSong():GetLastSecond()
 					end
 					self:settext(fail and Time(math.min(alive-first,last-first),true).." - "..Time(last-first,true) or Time(last-first,true))
-						local total = getenv("TimePlayedP1")
-						setenv("TimePlayedP1",total+math.min(alive-first,last-first))
+					local total = getenv("TimePlayedP1")
+					setenv("TimePlayedP1",total+math.min(alive-first,last-first))
 				end
 			end
-			P1[0]["TimePlayed"]=getenv("TimePlayedP1")+TimePlayerP1Adjust
+			if ThemePrefs.Get("ShowSessionTime") then P1[0]["TimePlayed"]=getenv("TimePlayedP1")+TimePlayerP1Adjust end
 
 			self:x(-52*WideScreenDiff()):y(118*WideScreenDiff()):zoomx(0.5*WideScreenDiff()):zoomy(0.4*WideScreenDiff()):addx(-EvalTweenDistance())
 			if fail then self:diffuseshift():effectcolor1(color("#FFFFFF")):effectcolor2(color("#FF0000")):effectclock("timerglobal") end

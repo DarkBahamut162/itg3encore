@@ -34,7 +34,7 @@ return Def.ActorFrame{
 					end
 				end
 			end
-			if IsNetSMOnline() or isOutFoxOnline() then curStage = 'Stage_Online' end
+			if IsNetSMOnline() or isOutFoxOnline() or isStepManiaYOnline() then curStage = 'Stage_Online' end
 			self:settext(THEME:GetString("Stages",ToEnumShortString(curStage))):maxwidth(240)
 		end
 	}
