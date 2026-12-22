@@ -2,6 +2,7 @@ GS = GS or {}
 GSCaching = GSCaching or {}
 OFCaching = OFCaching or {}
 EXCaching = EXCaching or {}
+SMYCache = SMYCache or {}
 OFCache = OFCache or {}
 GSCache = GSCache or {}
 EXCache = EXCache or {}
@@ -320,6 +321,7 @@ end
 
 function LoadGrooveStatsIni(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local path = dir .. "GrooveStats.ini"
@@ -368,7 +370,7 @@ end
 
 function SaveGrooveStatsIni(player)
 	if not player then return end
-
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return "" end
 
@@ -499,12 +501,9 @@ end
 
 function GetMachineTag(entry)
 	if not entry then return end
-	if entry["machineTag"] then
-		return entry["machineTag"]:sub(1,4):upper()
-	end
-	if entry["name"] then
-		return entry["name"]:sub(1,4):upper()
-	end
+	if entry["machineTag"] then return entry["machineTag"]:sub(1,4):upper() end
+	if entry["name"] then return entry["name"]:sub(1,4):upper() end
+	if entry["player"] then return entry["player"]["display_name"]:sub(1,4):upper() end
 
 	return "????"
 end

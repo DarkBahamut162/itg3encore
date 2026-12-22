@@ -1,3 +1,9 @@
+local ProfileSlot = {
+    [PLAYER_1] = "ProfileSlot_Player1",
+    [PLAYER_2] = "ProfileSlot_Player2",
+    ["Machine"] = "ProfileSlot_Machine",
+}
+
 local SLFavorites = SLFavorites or {}
 local OFFavorites = OFFavorites or {}
 
@@ -52,11 +58,11 @@ local function strPlainText(strText)
 end
 
 local function getSLFavoritesPath(player)
-    return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)).."favorites.txt"
+    return PROFILEMAN:GetProfileDir(ProfileSlot[player]).."favorites.txt"
 end
 
 local function getOFFavoritesPath(player)
-    return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)).."Stats.xml"
+    return PROFILEMAN:GetProfileDir(ProfileSlot[player]).."Stats.xml"
 end
 
 local function SLCombine()
@@ -129,15 +135,16 @@ function generateFavoritesForMusicWheel()
                     for line in favs:gmatch("[^\r\n]+") do
                         if line:find("^---") then
                             listofavorites[#listofavorites + 1] = {
-                                Name = line:gsub("---", ""),
+                                Name = line:gsub("^%-%-%-", ""),
                                 Songs = {}
                             }
                         else
+                            local song = SONGMAN:FindSong(line)
                             listofavorites[#listofavorites].Songs[#listofavorites[#listofavorites].Songs + 1] = {
                                 Path = line,
-                                Title = SONGMAN:FindSong(line) and SONGMAN:FindSong(line):GetDisplayMainTitle() or nil
+                                Title = song and song:GetDisplayMainTitle() or nil
                             }
-                            SLFavorites[ToEnumShortString(pn)][#SLFavorites[ToEnumShortString(pn)] + 1] = SONGMAN:FindSong(line)
+                            SLFavorites[ToEnumShortString(pn)][#SLFavorites[ToEnumShortString(pn)] + 1] = song
                         end
                     end
 

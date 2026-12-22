@@ -21,6 +21,7 @@ function ResetData()
 end
 
 local function GetDataPath(player)
+    if not PROFILEMAN:IsPersistentProfile(player) then return end
     return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)) .. "DATA.ini"
 end
 

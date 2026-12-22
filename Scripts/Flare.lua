@@ -39,6 +39,7 @@ flareName = {'I','II','III','IV','V','VI','VII','VIII','IX','X'}
 local Flares = {}
 
 local function getFlaresPath(player)
+    if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
     return PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1)).."/Flares/"..category..".ini"
 end

@@ -38,7 +38,6 @@ function GetStepChartFacts()
 	if StepChartFacts ~= "" then return StepChartFacts end
 	local diffCount = {0,0,0,0,0,0}
 	local diffNames = {"novice","easy","medium","hard","expert","edit"}
-	local StepChartFacts = ""
 	local songs = SONGMAN:GetAllSongs()
 	local counter = SONGMAN:GetNumSongGroups()
 	local minimum = 12/(12*WideScreenDiff())
@@ -255,7 +254,7 @@ end
 function GetDisplayNameFromProfileOrMemoryCard(pn)
 	if PROFILEMAN:IsPersistentProfile(pn) then return GAMESTATE:GetPlayerDisplayName(pn) end
 	if not isEtterna("0.55") and PROFILEMAN:ProfileWasLoadedFromMemoryCard(pn) then return MEMCARDMAN:GetName(pn) end
-	return "PLAYER "..(pn == PLAYER_1 and "1" or "2")
+	return "PLAYER "..pn:sub(-1)
 end
 
 function ScreenEndingGetDisplayName(pn)
@@ -356,6 +355,17 @@ function isStepManiaY()
 	return false
 end
 
+function isStepManiaYOnline(player)
+	if isStepManiaY() then
+		if player then
+			return STEPMANIAY:IsSignedIn(player)
+		else
+			return STEPMANIAY:IsSignedIn(PLAYER_1) or STEPMANIAY:IsSignedIn(PLAYER_2)
+		end
+	end
+	return false
+end
+
 function isITGmania(version)
 	if isStepManiaY() then return true end
 	if version then return ProductFamily() == "ITGmania" and VersionDateCheck(version) else return ProductFamily() == "ITGmania" end
@@ -428,14 +438,11 @@ function getSLAvatar(pn)
 		local path = ActorUtil.ResolvePath(dir.."/avatar",1,true) or ActorUtil.ResolvePath(dir.."/profile picture",1,true)
 		if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return path else return false end
 	end
-	local profile_slot = {
-		[PLAYER_1] = "ProfileSlot_Player1",
-		[PLAYER_2] = "ProfileSlot_Player2"
-	}
-	if not profile_slot[pn] then return nil end
-	local dir  = PROFILEMAN:GetProfileDir(profile_slot[pn])
-	local path = ActorUtil.ResolvePath(dir.."avatar",1,true) or ActorUtil.ResolvePath(dir.."profile picture",1,true)
-	if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return path end
+	if PROFILEMAN:IsPersistentProfile(pn) then
+		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..pn:sub(-1))
+		local path = ActorUtil.ResolvePath(dir.."avatar",1,true) or ActorUtil.ResolvePath(dir.."profile picture",1,true)
+		if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return path end
+	end
 	return false
 end
 
@@ -453,13 +460,8 @@ function hasSLAvatar(pn)
 		local path = ActorUtil.ResolvePath(dir.."/avatar",1,true) or ActorUtil.ResolvePath(dir.."/profile picture",1,true)
 		if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return true else return false end
 	end
-	local profile_slot = {
-		[PLAYER_1] = "ProfileSlot_Player1",
-		[PLAYER_2] = "ProfileSlot_Player2"
-	}
-	if not profile_slot[pn] then return false end
 	if PROFILEMAN:IsPersistentProfile(pn) then
-		local dir = PROFILEMAN:GetProfileDir(profile_slot[pn])
+		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..pn:sub(-1))
 		if dir and dir ~= "" then
 			local path = ActorUtil.ResolvePath(dir.."avatar",1,true) or ActorUtil.ResolvePath(dir.."profile picture",1,true)
 			if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return true end
@@ -608,15 +610,6 @@ function JudgmentTransformCommand( self, params )
 		y = y * -1
 		add = add * -1
 	end
-	local mods = string.find(GAMESTATE:GetPlayerState(params.Player):GetPlayerOptionsString("ModsLevel_Song"),"FlipUpsideDown")
-	if mods then
-		y = y * -1
-		add = add * -1
-	end
-	if isOutFoxV(20231200) and (IsGame("be-mu") or IsGame("po-mu")) then
-		y = y * -1
-		add = add * -1
-	end
 	local zoom = isOutFox() and 1 or (1+math.min(1,NotefieldZoom()))/2
 	if IsGame("beat") or IsGame("be-mu") then
 		if y < 0 then y=y+SCREEN_CENTER_Y/4 else y=y-SCREEN_CENTER_Y/2 end
@@ -636,15 +629,6 @@ function ComboTransformCommand( self, params )
 	local add = SCREEN_CENTER_Y/5*(ShowMovePlayerfieldStats-3)
 	if params.bReverse then
 		y = -40
-		add = add * -1
-	end
-	local mods = string.find(GAMESTATE:GetPlayerState(params.Player):GetPlayerOptionsString("ModsLevel_Song"),"FlipUpsideDown")
-	if mods then
-		y = y * -1
-		add = add * -1
-	end
-	if isOutFoxV(20231200) and (IsGame("be-mu") or IsGame("po-mu")) then
-		y = y * -1
 		add = add * -1
 	end
 	local zoom = isOutFox() and 1 or (1+math.min(1,NotefieldZoom()))/2
@@ -677,7 +661,7 @@ local GameAndMenuButtons = {
 
 local LocalizedGameButtons = {}
 
-local DelocalizeGameButton = function(localized_btn)
+local function DelocalizeGameButton(localized_btn)
 	local game = GAMESTATE:GetCurrentGame():GetName()
 	if not GameAndMenuButtons[game] then return false end
 
@@ -756,8 +740,8 @@ function offsetMS(value)
 	local val = PREFSMAN:GetPreference(value)
 	local ms = round(val * 1000)
 
-	low = math.min(-1000, ms)
-	high = math.max(1000, ms)
+	local low = math.min(-1000, ms)
+	local high = math.max(1000, ms)
 
 	local function AllChoices()
 		local ret = { }
@@ -1199,7 +1183,7 @@ end
 
 function TotalTime(time)
 	time = math.max(0,time)
-	return string.format("%02.0f",math.floor(time/3600))..":"..string.format("%02.0f",math.floor(time/60%60))..":"..string.format("%02.0f",math.floor(time%60*100)/100)
+	return string.format("%02.0f",math.floor(time/3600))..":"..string.format("%02.0f",math.floor(time/60%60))..":"..string.format("%02.0f",math.floor(time%60))
 end
 
 function DoesDanceRepoExist()
@@ -1230,9 +1214,11 @@ function CheckThemeVersion()
 			connectTimeout=3,
 			transferTimeout=10,
 			onResponse=function(response)
-				local json = JsonDecode(response.body)
-				CheckVersion = split("\n",Base64Decode(split("\n",json.content)[1]))[1]:gsub('[-:]+','')
-				MESSAGEMAN:Broadcast("CheckVersion")
+				if response.statusCode == 200 then
+					local json = JsonDecode(response.body)
+					CheckVersion = split("\n",Base64Decode(split("\n",json.content)[1]))[1]:gsub('[-:]+','')
+					MESSAGEMAN:Broadcast("CheckVersion")
+				end
 			end
 		}
 	end

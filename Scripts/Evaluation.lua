@@ -141,9 +141,9 @@ function prepSummary()
 			end
 		end
 		for score in ivalues(scores) do Step[score] = STATSMAN:GetCurStageStats():GetPlayerStageStats(player):GetTapNoteScores(score) end
-		Step["FA"] = getenv("SetScoreFA"..pname(player)) or false
+		Step["FA"] = getenv("SetScoreFA"..pname(player)) or forceFA(player) or false
 		if Step["FA"] then
-			local W0 = getenv("W0"..pname(player))
+			local W0 = getenv("W0"..pname(player)) or 0
 			Step["TapNoteScore_W0"] = W0
 			Step["TapNoteScore_W1"] = Step["TapNoteScore_W1"] - W0
 		end
@@ -274,7 +274,7 @@ function SummaryBackupCheck()
 		local loaded = IniFile.ReadFile(path.."Master.ini")
 		for _,value in pairs(loaded) do
 			Master[tonumber(_)] = value
-			SummaryAdjust = tonumber(_)
+			SummaryAdjust = math.max(SummaryAdjust,tonumber(_))
 		end
 		if Master[0] and Master[0]["SessionTime"] then SessionTimeAdjust = Master[0]["SessionTime"] end
 	end
@@ -296,6 +296,7 @@ end
 function PacemakerLoad(player)
 	if UsesStepCache() then
 		if not player then return false end
+		if not PROFILEMAN:IsPersistentProfile(player) then return false end
 		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 		if not dir or #dir == 0 then return false end
 		local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
@@ -334,6 +335,7 @@ end
 function PacemakerSave(player)
 	if UsesStepCache() then
 		if not player then return end
+		if not PROFILEMAN:IsPersistentProfile(player) then return end
 		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 		local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 		local path = dir.."/Pacemaker/"..category..".ini"
@@ -345,17 +347,20 @@ function PacemakerSave(player)
 	end
 end
 
+local function hasPacemakerData(t)
+    return t ~= nil and next(t) ~= nil
+end
+
 function ResetPacemaker(pn)
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	if PaceMaker[pn] and PaceMaker[pn][category] and #PaceMaker[pn][category] > 0 then PaceMaker[pn][category] = {} end
+	if PaceMaker[pn] and hasPacemakerData(PaceMaker[pn] and PaceMaker[pn][category]) then PaceMaker[pn][category] = {} end
 end
 
 function PreparePacemaker(pn)
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	SetCategory(category)
-	if not isEtterna("0.55") and not (PaceMaker[pn] and PaceMaker[pn][category] and #PaceMaker[pn][category] > 0) and not PacemakerLoad(pn) then
-		local stepsType = StepsTypeSingle()[GetUserPrefN("StylePosition")]
-		local stepType = split("_",stepsType)
+	if not isEtterna("0.55") and not hasPacemakerData(PaceMaker[pn] and PaceMaker[pn][category]) and not PacemakerLoad(pn) then
+		local stepType = split("_",category)
 		local songs = SONGMAN:GetAllSongs()
 		for s=1,#songs do
 			if songs[s]:HasStepsType(category) then
@@ -374,7 +379,7 @@ function PreparePacemaker(pn)
 								if not VersionDateCheck(20150500) then
 									SPS = RadarCategory_Notes(songs[s],steps[ss])/trueSeconds
 								else
-									SPS = steps[ss]:GetRadarValues(player):GetValue("RadarCategory_Notes")/trueSeconds
+									SPS = steps[ss]:GetRadarValues(pn):GetValue("RadarCategory_Notes")/trueSeconds
 								end
 							end
 
@@ -410,6 +415,7 @@ end
 
 function WIFE3Load(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
@@ -424,6 +430,7 @@ end
 
 function WIFE3Save(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/WIFE3/"..category..".ini"
@@ -436,6 +443,7 @@ end
 
 function FAplusLoad(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
@@ -450,6 +458,7 @@ end
 
 function FAplusSave(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/FAplus/"..category..".ini"
@@ -462,6 +471,7 @@ end
 
 function IIDXClearLoad(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
@@ -476,6 +486,7 @@ end
 
 function IIDXClearSave(player)
 	if not player then return end
+	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
 	local path = dir.."/IIDXClear/"..category..".ini"
@@ -520,4 +531,9 @@ function POPNJudgments()
 		TapNoteScore_W5 = "Bad",
 		TapNoteScore_Miss = "Poor",
 	}
+end
+
+function forceFA(pn)
+	if isITGmaniaOnline() or isStepManiaYOnline(pn) then return true end
+	return false
 end

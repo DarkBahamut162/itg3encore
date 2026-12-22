@@ -6,16 +6,16 @@ function OffsetLifebarHeight(pn)
 	end
 end
 
-function DifficultyToState(diff)
-	local diffState = {
-		Difficulty_Beginner = 0,
-		Difficulty_Easy = 1,
-		Difficulty_Medium = 2,
-		Difficulty_Hard = 3,
-		Difficulty_Challenge = 4,
-		Difficulty_Edit = 5
-	}
+local diffState = {
+	Difficulty_Beginner = 0,
+	Difficulty_Easy = 1,
+	Difficulty_Medium = 2,
+	Difficulty_Hard = 3,
+	Difficulty_Challenge = 4,
+	Difficulty_Edit = 5
+}
 
+function DifficultyToState(diff)
 	return diffState[diff] or 5
 end
 
@@ -57,7 +57,7 @@ function GetSongFrame(pn)
 	if frame == "_random" or frame == "random" then
 		local rng = GAMESTATE:GetStageSeed()
 		local frames = { "_bunnies", "_disconnect", "_energy", "_hasse", "_love", "_nightmare", "_normal", "_pandy", "_smiley", "_vertex0", "_vertex1", "_vertex2", "_vertex3", "_virtual" }
-		return frames[rng%8+1]
+		return frames[rng%#frames+1]
 	end
 	return frame
 end
@@ -85,7 +85,7 @@ function IsIIDXFrame(pn)
 end
 
 function AnyIIDXFrame()
-	return GetIIDXFrame(PLAYER_1) or GetIIDXFrame(PLAYER_2)
+	return IsIIDXFrame(PLAYER_1) or IsIIDXFrame(PLAYER_2)
 end
 
 function IIDXLifeBar(pn)
@@ -125,11 +125,7 @@ function AllowOptionsMenu()
 end
 
 function GetComboXOffset(pn)
-	if getenv("HideCombo" .. pname(pn)) then
-		return "SCREEN_WIDTH*2"
-	else
-		return 0
-	end
+	return getenv("HideCombo" .. pname(pn)) and SCREEN_WIDTH*2 or 0
 end
 
 function GetTapScore(pn, category)
@@ -434,7 +430,7 @@ function GetTrueJudgment(params,player)
 				params.TapNoteOffset = string.format("%0.10f",tonumber(check))
 				params.Early = tonumber(check) < 0
 			else
-				lua.ReportScriptError(params.TapNoteScore.." (REGISTERED) ~= "..currentJudgment.." (COUNTED)".." | "..output.." | "..semi.." ("..late..")")
+				lua.ReportScriptError(params.TapNoteScore.." (REGISTERED) ~= "..currentJudgment.." (COUNTED) | "..output.." | "..semi.." ("..late..")")
 			end
 		else
 			if semi == "" then else
@@ -444,7 +440,7 @@ function GetTrueJudgment(params,player)
 			end
 		end
 
-		if GAMESTATE:GetCurrentGame():CountNotesSeparately() and getenv("SetScoreFA"..pname(player)) then
+		if GAMESTATE:GetCurrentGame():CountNotesSeparately() and (getenv("SetScoreFA"..pname(player)) or forceFA(player)) then
 			local timing = GetTimingDifficulty()
 			local timingChange = { 1.50,1.33,1.16,1.00,0.84,0.66,0.50,0.33,0.20 }
 			local JudgeScale = isOutFoxV(20230624) and GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred"):JudgeScale() or 1

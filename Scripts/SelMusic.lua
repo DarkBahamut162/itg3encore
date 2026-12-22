@@ -14,7 +14,8 @@ StepsPlayerP2Adjust = StepsPlayerP2Adjust or 0
 StepsUpdate = StepsUpdate or {[PLAYER_1]=false,[PLAYER_2]=false}
 SessionTimeAdjust = SessionTimeAdjust or 0
 
-AllowLateJoin = AllowLateJoin or true
+if AllowLateJoin == nil then AllowLateJoin = true end
+AllowLateJoin = AllowLateJoin or false
 bannerForced = bannerForced or false
 KeysChecked = KeysChecked or false
 
@@ -31,6 +32,10 @@ IIDXClear = IIDXClear or {[PLAYER_1]={},[PLAYER_2]={}}
 local buffer = 24
 PackListHeader = PackListHeader or {}
 PackList = PackList or {}
+
+SongGroupsSingle = SongGroupsSingle or {}
+SongGroupsDouble = SongGroupsDouble or {}
+SERIES = SERIES or {}
 
 function GetThemeVersion()
 	if not FILEMAN:DoesFileExist(THEME:GetCurrentThemeDirectory().."/version.txt") then return "????????" end
@@ -78,7 +83,7 @@ function getCacheVersion()
 end
 
 function DifficultyChangingAvailable()
-	if ThemePrefs.Get("EnableGrooveStats") then
+	if ThemePrefs.Get("EnableGrooveStats") or isStepManiaYOnline() then
 		return false
 	else
 		return not isPlayMode('PlayMode_Endless') and not isOni() and GAMESTATE:GetSortOrder() ~= 'SortOrder_ModeMenu'
@@ -130,7 +135,7 @@ function GetScreenSelectMusicHelpText()
 		ret = addToOutput(ret,THEME:GetString("ScreenSelectMusic","SelectButtonAvailableHelpTextAppend"),"::")
 		if ThemePrefs.Get("KeyboardEnabled") then
 			ret = addToOutput(ret,THEME:GetString("ScreenSelectMusic","CtrlButtonAvailableHelpTextAppend"),"::")
-			if isOutFoxOnline() then
+			if isOutFoxOnline() or isStepManiaYOnline() then
 				ret = addToOutput(ret,THEME:GetString("ScreenSelectMusic","ShiftButtonAvailableHelpTextAppend"),"::")
 			end
 		else
@@ -204,6 +209,8 @@ function GetSMParameter(song,parameter)
 				end
 			end
 		end
+	else
+		return ""
 	end
 	file:Close()
 	file:destroy()
@@ -226,6 +233,8 @@ function GetBMSParameter(steps,parameter)
 				break
 			end
 		end
+	else
+		return ""
 	end
 	file:Close()
 	file:destroy()
@@ -561,11 +570,11 @@ function getStepCacheFile(Step)
 	end
 	if #filename == 1 and Song then filename = split("/",Song:GetSongDir()) end
 	if #filename == 1 and Song then filename = split("/",Song:GetSongFilePath()) end
-	local groupName = filename[#filename-2] or Song:GetGroupName() or ""
-	local songName = filename[#filename-1] or (isOutFox(20221200) and Song:GetSongFolder() or "") or ""
-	if string.find(groupName,"@") then
+	local groupName = filename[#filename-2] or (Song and Song:GetGroupName()) or ""
+	local songName = filename[#filename-1] or ((Song and isOutFox(20221200)) and Song:GetSongFolder() or "") or ""
+	if string.find(groupName,"@",1,true) then
 		if not Song then Song = SONGMAN:GetSongFromSteps(Step) end
-		groupName = Song:GetGroupName()
+		if Song then groupName = Song:GetGroupName() end
 	end
 
 	local identifier = Step.GetHash and Step:GetHash() or 0
@@ -645,7 +654,7 @@ function GetSpeedAtBeat(pn,beat,spds)
 		elseif beat >= check then
 			if time > 0 then
 				if check + time >= beat then
-					return true,scale(beat,check,check+time,speedBackup[pn],spd),spds
+					return true,scale(beat,check,check+time,speedBackup[pn] or 1,spd),spds
 				else
 					table.remove(spds,1)
 					speedBackup[pn] = spd
@@ -793,11 +802,7 @@ function condenseNullMeasures(nulls)
 		elseif nulls[i] == high+1 then
 			high = nulls[i]
 		elseif nulls[i] ~= high+1 or i == #nulls+1 then
-			if low == high then
-				temp[#temp+1] = low
-			else
-				temp[#temp+1] = low.."-"..high
-			end
+			temp[#temp+1] = low == high and low or low.."-"..high
 			low,high = nulls[i],nulls[i]
 		end
 	end
@@ -832,7 +837,7 @@ function cacheStep(Song,Step)
 	end
 
 	local timingData = Step:GetTimingData()
-	local currentSec,lastSec = 0,0
+	local currentSec = 0
 	local stepsPerSec = {}
 	local scratches,foots = 0,0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
@@ -855,7 +860,6 @@ function cacheStep(Song,Step)
 			if currentBeat ~= 0 and not firstArrowCheck then firstArrowCheck = true end
 			currentBeat = v[1]
 			currentNotes = 0
-			lastSec = currentSec
 			chordNotes = 0
 		end
 		if stops and #stops > 0 then isStop,stops = HasStopAtBeat(v[1],stops) end
@@ -931,16 +935,17 @@ function cacheStep(Song,Step)
 
 					noteCounter[currentNotes] = noteCounter[currentNotes] + 1
 					currentSec = timingData:GetElapsedTimeFromBeat(v[1])
-					if lastSec > 0 then
+					if buffered_sec > 0 then
+						buffered_notes = buffered_notes + currentNotes
+
 						local buffered_diff = currentSec - buffered_sec
 						if buffered_diff >= 1/buffer then
-							if buffered_notes == 0 then buffered_notes = currentNotes end
 							local currentSPS = (1 / buffered_diff) * buffered_notes
-							if stepsPerSec[currentSPS] then stepsPerSec[currentSPS] = stepsPerSec[currentSPS] + 1 else stepsPerSec[currentSPS] = 1 end
+							stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
 							buffered_notes = 0
-						else
-							buffered_notes = buffered_notes + currentNotes
+							buffered_sec = currentSec
 						end
+					else
 						buffered_sec = currentSec
 					end
 				end
@@ -1027,7 +1032,6 @@ function cacheStepSM(Song,Step)
 	local noteCounter = {}
 	local firstBeat = nil
 	local lastBeat = 0
-	local lastSec = 0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
 	local buffered_notes = 0
 	local buffered_sec = 0
@@ -1088,31 +1092,24 @@ function cacheStepSM(Song,Step)
 						if not firstBeat then firstBeat = beat end
 						lastBeat = beat
 
-						if lastSec > 0 then
+						if buffered_sec > 0 then
+							buffered_notes = buffered_notes + count
+
 							local buffered_diff = currentSec - buffered_sec
 							if buffered_diff >= 1/buffer then
-								if buffered_notes == 0 then buffered_notes = count end
 								local currentSPS = (1 / buffered_diff) * buffered_notes
-								if stepsPerSec[currentSPS] then stepsPerSec[currentSPS] = stepsPerSec[currentSPS] + 1 else stepsPerSec[currentSPS] = 1 end
+								stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
 								buffered_notes = 0
-							else
-								buffered_notes = buffered_notes + count
+								buffered_sec = currentSec
 							end
+						else
 							buffered_sec = currentSec
 						end
-						lastSec = currentSec
 
 						if isEtterna("0.55") then
 							if getNoteType(beat) >= 12 then chaosCount = chaosCount + 1 end
 							for _=1,count do table.insert(beats,beat) end
-							for i=1,#beats do
-								if beats[i] and beats[i] < beat - 8 then
-									table.remove(beats,i)
-									i=i-1
-								else
-									break
-								end
-							end
+							while #beats > 0 and beats[1] < beat - 8 do table.remove(beats,1) end
 							maxVoltage = math.max(maxVoltage,#beats)
 						end
 					end
@@ -1194,7 +1191,6 @@ function cacheStepDWI(Song,Step)
 	local noteCounter = {}
 	local firstBeat = nil
 	local lastBeat = 0
-	local lastSec = 0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
 	local buffered_notes = 0
 	local buffered_sec = 0
@@ -1253,31 +1249,24 @@ function cacheStepDWI(Song,Step)
 						if not firstBeat then firstBeat = beat end
 						lastBeat = beat
 
-						if lastSec > 0 then
+						if buffered_sec > 0 then
+							buffered_notes = buffered_notes + count
+
 							local buffered_diff = currentSec - buffered_sec
 							if buffered_diff >= 1/buffer then
-								if buffered_notes == 0 then buffered_notes = count end
 								local currentSPS = (1 / buffered_diff) * buffered_notes
-								if stepsPerSec[currentSPS] then stepsPerSec[currentSPS] = stepsPerSec[currentSPS] + 1 else stepsPerSec[currentSPS] = 1 end
+								stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
 								buffered_notes = 0
-							else
-								buffered_notes = buffered_notes + count
+								buffered_sec = currentSec
 							end
+						else
 							buffered_sec = currentSec
 						end
-						lastSec = currentSec
 
 						if isEtterna("0.55") then
 							if getNoteType(beat) >= 12 then chaosCount = chaosCount + 1 end
 							for _=1,count do table.insert(beats,beat) end
-							for i=1,#beats do
-								if beats[i] and beats[i] < beat - 8 then
-									table.remove(beats,i)
-									i=i-1
-								else
-									break
-								end
-							end
+							while #beats > 0 and beats[1] < beat - 8 do table.remove(beats,1) end
 							maxVoltage = math.max(maxVoltage,#beats)
 						end
 					end
@@ -1368,7 +1357,6 @@ function cacheStepBMS(Song,Step)
 	local firstBeat = nil
 	local lastBeat = lastHold or 0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
-	local lastSec = 0
 	local buffered_notes = 0
 	local buffered_sec = 0
 
@@ -1424,33 +1412,24 @@ function cacheStepBMS(Song,Step)
 					if not firstBeat then firstBeat = beat end
 					if beat > lastBeat then lastBeat = beat end
 
-					if lastSec > 0 then
+					if buffered_sec > 0 then
+						buffered_notes = buffered_notes + row
+
 						local buffered_diff = currentSec - buffered_sec
 						if buffered_diff >= 1/buffer then
-							if buffered_notes == 0 then buffered_notes = row end
 							local currentSPS = (1 / buffered_diff) * buffered_notes
-							if stepsPerSec[currentSPS] then stepsPerSec[currentSPS] = stepsPerSec[currentSPS] + 1 else stepsPerSec[currentSPS] = 1 end
+							stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
 							buffered_notes = 0
-						else
-							buffered_notes = buffered_notes + row
+							buffered_sec = currentSec
 						end
+					else
 						buffered_sec = currentSec
-						local currentSPS = 1 / (currentSec - lastSec) * row
-						if stepsPerSec[currentSPS] then stepsPerSec[currentSPS] = stepsPerSec[currentSPS] + 1 else stepsPerSec[currentSPS] = 1 end
 					end
-					lastSec = currentSec
 
 					if isEtterna("0.55") then
 						if getNoteType(beat) >= 12 then chaosCount = chaosCount + 1 end
 						for _=1,row do table.insert(beats,beat) end
-						for i=1,#beats do
-							if beats[i] and beats[i] < beat - 8 then
-								table.remove(beats,i)
-								i=i-1
-							else
-								break
-							end
-						end
+						while #beats > 0 and beats[1] < beat - 8 do table.remove(beats,1) end
 						maxVoltage = math.max(maxVoltage,#beats)
 					end
 				end
@@ -1569,7 +1548,7 @@ function LoadFromCache(Song,Step,key)
 		return stepCache[file][key]
 	end
 
-	return stepCache[file][key] or LoadModule("Config.Load.lua")("Version",file)
+	return nil
 end
 
 function QuickLoadStepCache()
@@ -1614,7 +1593,7 @@ function GetMinSecondsToStep()
 		smOffset = GAP ~= "" and -0.001*tonumber(GAP) or 0
 	else
 		local BPMS = GetSMParameter(song,"BPMS")
-		if BPMS ~= "" then firstBpm = split('=', split(',', BPMS)[1])[2] end
+		if BPMS ~= "" then firstBpm = tonumber(split('=',split(',', BPMS)[1])[2]) or 60 end
 
 		local OFFSET = GetSMParameter(song,"OFFSET")
 		if OFFSET ~= "" then smOffset = OFFSET end
@@ -1623,12 +1602,12 @@ function GetMinSecondsToStep()
 		if BGCHANGES ~= "" then
 			BGCHANGES = split(',',BGCHANGES)
 			for BGC in ivalues(BGCHANGES) do
-				line = split('=',BGC)
-				line[1] = tonumber(line[1])
-				firstFile = line[2]
-				if line[1] >= 0 then break elseif line[1] < 0 and line[1] > -20 * firstBpm / 60 then
+				local parts = split('=',BGC)
+				local beat = tonumber(parts[1]) or 0
+				local file = parts[2] or ""
+				if beat >= 0 then break elseif beat > -20 * firstBpm / 60 then
 					for typ in ivalues(typeList) do
-						if string.find(line[2], typ) then firstBeat = line[1] break end
+						if string.find(file,typ,1,true) then firstBeat = beat break end
 					end
 				end
 			end
@@ -1736,7 +1715,7 @@ function getAllTheBPMs(song,steps,BPMtype)
 		end
 	end
 
-	local MusicRate = math.round(GAMESTATE:GetSongOptionsObject("ModsLevel_Song"):MusicRate(),1)
+	local MusicRate = GAMESTATE:GetSongOptionsObject("ModsLevel_Song"):MusicRate()
 
 	if tonumber(bpms[1]) then bpms[1]=math.round(bpms[1]*MusicRate) end
 	if tonumber(bpms[2]) then bpms[2]=math.round(bpms[2]*MusicRate) end
@@ -1810,7 +1789,7 @@ function getCalculatedDifficulty(Step)
 
 	local output = {}
 	local decimals = tonumber(ThemePrefs.Get("ShowCalcDiffDecimals"))
-	local MusicRate = math.round(GAMESTATE:GetSongOptionsObject("ModsLevel_Song"):MusicRate(),1)
+	local MusicRate = GAMESTATE:GetSongOptionsObject("ModsLevel_Song"):MusicRate()
 	if DB9 > SPS then
 		output = {math.round(DB9*MusicRate,decimals),"DB9"}
 	elseif SPS > DB9 then
@@ -1837,8 +1816,8 @@ function IIDXGrooveRadar(song,steps,RadarValues)
 		notes = RadarValues:GetValue('RadarCategory_Stream')
 		peak = RadarValues:GetValue('RadarCategory_Voltage')
 	else
-		local maxVoltage = tonumber(LoadFromCache(song,steps,"maxVoltage"))
-		local chaosCount = tonumber(LoadFromCache(song,steps,"chaosCount"))
+		local maxVoltage = tonumber(LoadFromCache(song,steps,"maxVoltage")) or 0
+		local chaosCount = tonumber(LoadFromCache(song,steps,"chaosCount")) or 0
 
 		local total = 0
 		if not VersionDateCheck(20150500) then
@@ -1849,11 +1828,11 @@ function IIDXGrooveRadar(song,steps,RadarValues)
 		notes = (total/song:MusicLengthSeconds())/7
 		peak = ((maxVoltage/8)*(song:GetLastBeat()/song:MusicLengthSeconds()))/10
 	end
-	scratches = usesStepCache and tonumber(LoadFromCache(song,steps,"Scratches")) or -1
-	scratches = scratches/song:MusicLengthSeconds()
+	scratch = usesStepCache and tonumber(LoadFromCache(song,steps,"Scratches")) or -1
+	scratch = scratch/song:MusicLengthSeconds()
 	charge = RadarValues:GetValue('RadarCategory_Holds')+RadarValues:GetValue('RadarCategory_Rolls')
 	charge = charge/song:MusicLengthSeconds()
-	chord = usesStepCache and tonumber(LoadFromCache(song,steps,"Chords")) or (RadarValues:GetValue('RadarCategory_Jumps')+RadarValues:GetValue('RadarCategory_Hands'))/song:MusicLengthSeconds()
+	chord = usesStepCache and tonumber(LoadFromCache(song,steps,"Chords")) or (RadarValues:GetValue('RadarCategory_Jumps')+RadarValues:GetValue('RadarCategory_Hands'))
 	chord = chord/song:MusicLengthSeconds()
 	soflan = #timingData:GetBPMsAndTimes() + #timingData:GetStops() -1
 	soflan = soflan/song:MusicLengthSeconds()
@@ -1871,7 +1850,7 @@ function IIDXGrooveRadar(song,steps,RadarValues)
 
 	notes = notes * song:MusicLengthSeconds() / totalSeconds
 	peak = peak / avg_bps_OLD * avg_bps_NEW
-	scratches = scratches * song:MusicLengthSeconds() / totalSeconds
+	scratch = scratch * song:MusicLengthSeconds() / totalSeconds
 	charge = charge * song:MusicLengthSeconds() / totalSeconds
 	chord = chord * song:MusicLengthSeconds() / totalSeconds
 	soflan = soflan * song:MusicLengthSeconds() / totalSeconds
@@ -1889,8 +1868,8 @@ function grooveRadar(song,steps,RadarValues)
 		freeze = RadarValues:GetValue('RadarCategory_Freeze')
 		chaos = RadarValues:GetValue('RadarCategory_Chaos')
 	else
-		local maxVoltage = tonumber(LoadFromCache(song,steps,"maxVoltage"))
-		local chaosCount = tonumber(LoadFromCache(song,steps,"chaosCount"))
+		local maxVoltage = tonumber(LoadFromCache(song,steps,"maxVoltage")) or 0
+		local chaosCount = tonumber(LoadFromCache(song,steps,"chaosCount")) or 0
 
 		local total = 0
 		if not VersionDateCheck(20150500) then
