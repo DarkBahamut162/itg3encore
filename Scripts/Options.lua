@@ -973,7 +973,7 @@ function OptionBeatBarsOutFox()
 		Choices = { "Beat","Stop","BPM" },
 		LoadSelections = function(self, list, pn)
 			local bits = NumberToBits(getenv("BeatBarsOutFox"..pname(pn)) or 0,3)
-			for i=1,#list do list[i] = bits[5-i] end
+			for i=1,#list do list[i] = bits[4-i] end
 		end,
 		SaveSelections = function(self, list, pn)
 			local total = 0
