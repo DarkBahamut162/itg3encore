@@ -31,7 +31,7 @@ function IsAutoStyle()
 		return true
 	elseif IsGame("popn") and ThemePrefs.Get("AutoStylePopn") then
 		return true
-	elseif IsGame("rechno") and ThemePrefs.Get("AutoStyleTechno") then
+	elseif IsGame("techno") and ThemePrefs.Get("AutoStyleTechno") then
 		return true
 	end
 	return false
@@ -75,7 +75,7 @@ function GetAutoStyle()
 		return ThemePrefs.Get('AutoStylePoMu')..","..ThemePrefs.Get('AutoBattle')
 	elseif IsGame("popn") then
 		return ThemePrefs.Get('AutoStylePopn')..","..ThemePrefs.Get('AutoBattle')
-	elseif IsGame("rechno") then
+	elseif IsGame("techno") then
 		return ThemePrefs.Get('AutoStyleTechno')..","..ThemePrefs.Get('AutoBattle')
 	end
 	return ""
@@ -100,7 +100,7 @@ function GetAutoStyleMenu()
 		return ",AutoStylePoMu,AutoBattle"
 	elseif IsGame("popn") then
 		return ",AutoStylePopn,AutoBattle"
-	elseif IsGame("rechno") then
+	elseif IsGame("techno") then
 		return ",AutoStyleTechno,AutoBattle"
 	end
 	return ""
@@ -468,6 +468,11 @@ local Prefs = {
 		Values = { false, true }
 	},
 	ShowOffsetGraphics = {
+		Default = false,
+		Choices = { OptionNameString('Off'), OptionNameString('On') },
+		Values = { false, true }
+	},
+	ShowPercentage = {
 		Default = false,
 		Choices = { OptionNameString('Off'), OptionNameString('On') },
 		Values = { false, true }
