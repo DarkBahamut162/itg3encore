@@ -4,6 +4,11 @@ local isRemote = false
 local token
 local remoteProfile = ""
 local GS_
+local state = ""
+local code = ""
+local url = ""
+local checking = false
+local showing = false
 
 if getenv("EditUSBProfile") then
 	GAMESTATE:LoadProfiles()
@@ -15,6 +20,42 @@ else
 	profile = GAMESTATE:GetEditLocalProfile()
 	master = GAMESTATE:GetMasterPlayerNumber()
 	profile_id = GAMESTATE:GetEditLocalProfileID()
+end
+
+local function checkSMY()
+	STEPMANIAY:RefreshProfiles()
+	local path = split("/",PROFILEMAN:LocalProfileIDToDir(profile_id))
+	token = STEPMANIAY:GetProfileSessionToken(profile_id)
+	local remote = FILEMAN:GetDirListing("/Save/StepManiaY/RemoteProfiles/",true,true)
+	local current = path[#path-1]
+	isRemote = false
+	remoteProfile = ""
+	for folder in ivalues(remote) do
+		if FILEMAN:DoesFileExist(folder.."/kept.txt") then
+			local kept = lua.ReadFile(folder.."/kept.txt")
+			if kept == current then
+				isRemote = true
+				folder = split("/",folder)
+				remoteProfile = folder[#folder]
+				break
+			end
+		end
+	end
+end
+
+local function updateCheck(profile_id)
+	local state,code,url,err="","","",""
+	if profile_id then
+		for profile in ivalues(STEPMANIAY:GetProfiles()) do
+			if profile.Id == profile_id then
+				state = profile.State
+				code = profile.Code
+				url = profile.Url
+				err = profile.Error
+			end
+		end
+	end
+	return state,code,url,err
 end
 
 if ThemePrefs.Get("EnableGrooveStats") then
@@ -51,22 +92,8 @@ elseif isOutFoxOnline() then
 		OF = IniFile.ReadFile(path)
 	end
 elseif isStepManiaY() then
-	STEPMANIAY:RefreshProfiles()
-	local path = split("/",PROFILEMAN:LocalProfileIDToDir(profile_id))
-	token = STEPMANIAY:GetProfileSessionToken(profile_id)
-	local remote = FILEMAN:GetDirListing("/Save/StepManiaY/RemoteProfiles/",true,true)
-	local current = path[#path-1]
-	for folder in ivalues(remote) do
-		if FILEMAN:DoesFileExist(folder.."/kept.txt") then
-			local kept = lua.ReadFile(folder.."/kept.txt")
-			if kept == current then
-				isRemote = true
-				folder = split("/",folder)
-				remoteProfile = folder[#folder]
-				break
-			end
-		end
-	end
+	checkSMY()
+	state,code,url = updateCheck(profile_id)
 end
 
 local number_entry = new_numpad_entry{
@@ -104,7 +131,7 @@ local char_list = {}
 
 do
 	local all_chars = CHARMAN:GetAllCharacters()
-	for char in ivalues(char_list) do
+	for char in ivalues(all_chars) do
 		char_list[#char_list+1] = {
 			setting = char:GetCharacterID(),
 			display_name = char:GetDisplayName()
@@ -183,6 +210,7 @@ if isStepManiaY() then
 	menu_items[#menu_items+1] = {
 		name = "sync",
 		get = function()
+			if code ~= "" then return "Waiting | "..code end
 			return token and "Linked" or "Unlinked"
 		end,
 		item_type = "sync"
@@ -337,20 +365,14 @@ local function input(event)
 			elseif item.item_type == "menu" then
 				exit_screen(item.screen_name)
 			elseif item.item_type == "sync" then
-					lua.ReportScriptError("profile_id "..profile_id)
-				if token then
-					lua.ReportScriptError("SignOutProfile")
-					--STEPMANIAY:SignOutProfile(profile_id)
-				else
-					lua.ReportScriptError("StartProfileLink")
-					--STEPMANIAY:StartProfileLink(profile_id)
-					if profile_id then
-						for profile in ivalues(STEPMANIAY:GetProfiles()) do
-							if profile.Id == profile_id then
-								lua.ReportScriptError(rin_inspect(profile))
-							end
-						end
+				if not checking then
+					if token and token ~= "" then
+						STEPMANIAY:SignOutProfile(profile_id)
+					else
+						STEPMANIAY:StartProfileLink(profile_id)
 					end
+					checkSMY()
+					checking = true
 				end
 			elseif item.item_type == "exit" then
 				exit_screen()
@@ -476,6 +498,11 @@ for i,item in ipairs(menu_items) do
 				SetCommand=function(self,param) self:settext(param[1]) end
 			}
 		}
+		if item.item_type == "sync" then
+				value_args.StepManiaYChangedMessageCommand = function(self)
+				self:GetChild("val"):playcommand("Set", {item.get()})
+			end
+		end
 		if item.item_type == "list" then
 			value_args[#value_args+1] = Def.ActorMultiVertex{
 				InitCommand= function(self)
@@ -561,7 +588,25 @@ local ProfileImage = AvI and AvI or THEME:GetPathG("UserProfile","generic icon")
 
 args[#args+1] = Def.ActorFrame{
     Name = "InfoFrame",
-	InitCommand=function(self) self:zoom(WideScreenDiff_(16/10)):addy(-6) end,
+	InitCommand=function(self) self:zoom(WideScreenDiff_(16/10)):addy(-6):queuecommand("Tick") end,
+	TickCommand=function(self)
+		if checking or state == "waiting" then
+			local err = ""
+			state,code,url,err = updateCheck(profile_id)
+			if state == "waiting" and not showing then
+				showing = true
+				GAMESTATE:ApplyGameCommand("urlnoexit,"..url)
+			elseif state == "signed_in" or state == "signed_out" then
+				checking,showing,code,url = false,false,"",""
+				checkSMY()
+			elseif state == "failed" then
+				checking,showing,state,code,url = false,false,"","",""
+				SCREENMAN:SystemMessage(err ~= "" and err or "The sign-in didn't work.")
+			end
+			MESSAGEMAN:Broadcast("StepManiaYChanged")
+		end
+		self:sleep(0.5):queuecommand("Tick")
+	end,
     OnCommand=function(self) self:diffusealpha(0):addy(-20):decelerate(0.2):addy(20):diffusealpha(1) end,
     OffCommand=function(self) self:accelerate(0.2):addy(-20):diffusealpha(0) end,
 	Def.Quad{
@@ -569,15 +614,15 @@ args[#args+1] = Def.ActorFrame{
 		OffCommand=function(self) self:linear(0.2):diffusealpha(0) end
 	},
     Def.Sprite{
-		Condition=avatar,
-        InitCommand=function(self) self:Load(ProfileImage):visible(avatar and avatar ~= "") end,
+		Condition=avatar and avatar ~= "",
+        InitCommand=function(self) self:Load(ProfileImage) end,
         OnCommand=function(self) self:xy(38,136):halign(0):setsize(96,96) end
     },
 	Def.BitmapText{
 		Font = "Common Normal",
 		Text = (profile_id and "" or "USB ").."Profile: "..profile:GetDisplayName(),
 		OnCommand=function(self) self:xy((avatar and profile_id) and 150 or 50,100):halign(0):shadowlength(3) end,
-		ChangeProfileMessageCommand=function(self) self:settext("Profile: "..profile:GetDisplayName()) end
+		ChangeProfileMessageCommand=function(self) self:settext((profile_id and "" or "USB ").."Profile: "..profile:GetDisplayName()) end
 	},
 	Def.BitmapText{
 		Font = "Common Normal",
@@ -625,36 +670,39 @@ args[#args+1] = Def.ActorFrame{
 		Def.BitmapText{
 			Font = "Common Normal",
 			Text = (OF and OF.Online and OF.Online.Registered) and "Registered" or "Not Registered",
-			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,(OF.Online and OF.Online.InputType) and 136 or 118):halign(1):shadowlength(3):diffuse(color("#AACCFF")) end
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,(OF and OF.Online and OF.Online.InputType) and 136 or 118):halign(1):shadowlength(3):diffuse(color("#AACCFF")) end
 		},
 		Def.BitmapText{
 			Font = "Common Normal",
 			Text = (OF and OF.Online and OF.Online.Token ~= "") and OF.Online.Token:sub(1,6).."..."..OF.Online.Token:sub(-6) or "--empty--",
-			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,(OF.Online and OF.Online.InputType) and 172 or 154):halign(1):shadowlength(3):diffuse(color("#AACCFF")) end
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,(OF and OF.Online and OF.Online.InputType) and 172 or 154):halign(1):shadowlength(3):diffuse(color("#AACCFF")) end
 		}
 	},
 	Def.ActorFrame{
 		Condition=isStepManiaY(),
 		Def.Sprite{
+			Texture = THEME:GetPathG("SMY","Online"),
 			InitCommand=function(self)
-				self:Load(THEME:GetPathG("SMY","Online"))
 				if isRemote then
 					self:diffuseleftedge(Alpha(color("#00FFFF"),token and 1 or 0.5)):diffuserightedge(Alpha(color("#FF00FF"),token and 1 or 0.5))
 				else
 					self:diffuse(color("#FF0000"))
 				end
 			end,
-			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,136):blend(Blend.Add):halign(1):setsize(128,128) end
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,136):blend(Blend.Add):halign(1):setsize(128,128) end,
+			StepManiaYChangedMessageCommand=function(self) self:queuecommand("Init"):queuecommand("On") end
 		},
 		Def.BitmapText{
 			Font = "Common Normal",
-			Text = isRemote and "Remote "..(token and "& Linked" or "& Unlinked").." As" or "Local",
-			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,isRemote and 118 or 136):halign(1):shadowlength(3):diffuse(isRemote and Alpha(color("#00FFFF"),token and 1 or 0.5) or color("#FF0000")) end
+			InitCommand=function(self) self:settext(isRemote and "Remote "..(token and "& Linked" or "& Unlinked").." As" or "Local") end,
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,isRemote and 118 or 136):halign(1):shadowlength(3):diffuse(isRemote and Alpha(color("#00FFFF"),token and 1 or 0.5) or color("#FF0000")) end,
+			StepManiaYChangedMessageCommand=function(self) self:queuecommand("Init"):queuecommand("On") end
 		},
 		Def.BitmapText{
 			Font = "Common Normal",
-			Text = isRemote and remoteProfile or "",
-			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,154):halign(1):shadowlength(3):diffuse(Alpha(color("#FF00FF"),token and 1 or 0.5)) end
+			InitCommand=function(self) self:settext(isRemote and remoteProfile or "") end,
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,154):halign(1):shadowlength(3):diffuse(Alpha(color("#FF00FF"),token and 1 or 0.5)) end,
+			StepManiaYChangedMessageCommand=function(self) self:queuecommand("Init"):queuecommand("On") end
 		}
 	}
 }
@@ -663,7 +711,7 @@ args[#args+1]= Def.Quad{
 	Name = "fader",
 	InitCommand=function(self)
 		fader = self
-		self:setsize(SCREEN_WIDTH,SCREEN_HEIGHT):Center(menu_x-10,menu_start-12):diffuse(Color.Black):diffusealpha(0)
+		self:setsize(SCREEN_WIDTH,SCREEN_HEIGHT):Center():diffuse(Color.Black):diffusealpha(0)
 	end
 }
 
