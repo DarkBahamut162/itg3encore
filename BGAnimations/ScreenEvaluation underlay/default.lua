@@ -428,8 +428,8 @@ return Def.ActorFrame{
 	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueScore"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and ThemePrefs.Get("ShowPercentage")},
 	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/FA"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and (getenv("SetScoreFA"..pname(PLAYER_1)) or forceFA(PLAYER_1))},
 	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/FA"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and (getenv("SetScoreFA"..pname(PLAYER_2)) or forceFA(PLAYER_2))},
-	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueFA"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and (getenv("SetScoreFA"..pname(PLAYER_1)) or forceFA(PLAYER_1)) and ThemePrefs.Get("ShowPercentage")},
-	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueFA"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and (getenv("SetScoreFA"..pname(PLAYER_2)) or forceFA(PLAYER_2)) and ThemePrefs.Get("ShowPercentage")},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueFA"))(PLAYER_1)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_1) and (getenv("SetScoreFA"..pname(PLAYER_1)) or forceFA(PLAYER_1))},
+	loadfile(THEME:GetPathB("ScreenEvaluation","underlay/TrueFA"))(PLAYER_2)..{Condition=GAMESTATE:IsPlayerEnabled(PLAYER_2) and (getenv("SetScoreFA"..pname(PLAYER_2)) or forceFA(PLAYER_2))},
 	Def.BitmapText {
 		Name="Restart",
 		File = "_v 26px bold shadow",

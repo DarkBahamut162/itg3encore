@@ -7,17 +7,23 @@ local WXCount = getenv("WX"..pname(player)) or 0
 local W0Total = getMaxNotes(player)
 local W0Percent = scale(W0Total/(W0Total+(WXCount-W0Count)),0.5,1.0,0.9,1.0)
 local stepSize = 1
+local taps = 0
+local holds = 0
 
-if scoreType == 4 or scoreType == 5 or scoreType == 6 or scoreType == 7 then
+if scoreType == 2 or scoreType == 4 or scoreType == 5 or scoreType == 6 or scoreType == 7 then
 	local StepsOrTrail = GAMESTATE:IsCourseMode() and GAMESTATE:GetCurrentTrail(player) or GAMESTATE:GetCurrentSteps(player)
 	if StepsOrTrail then
 		local holdlifts = isOutFox(20210400) and GAMESTATE:GetPlayerState(player):GetPlayerOptions('ModsLevel_Song'):HoldLifts() or false
 		if IsCourseSecret() or not IsCourseFixed() then
-			stepSize = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_TapsAndHolds")
-			stepSize = math.max(stepSize + (RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Holds") + RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Rolls")*(holdlifts and 2 or 1)),1)
+			taps = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_TapsAndHolds")
+			stepSize = taps
+			holds = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Holds") + RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Rolls")*(holdlifts and 2 or 1)
+			stepSize = math.max(stepSize + holds,1)
 		else
-			stepSize = StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_TapsAndHolds") or 0
-			stepSize = math.max(stepSize + (StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Holds') + StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Rolls'))*(holdlifts and 2 or 1),1)
+			taps = StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_TapsAndHolds") or 0
+			stepSize = taps
+			holds = StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Holds') + StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Rolls')*(holdlifts and 2 or 1)
+			stepSize = math.max(stepSize + holds,1)
 		end
 	end
 end
@@ -27,18 +33,19 @@ return Def.ActorFrame{
 		File = "_r bold numbers",
 		Name="Score"..pname(player),
 		InitCommand=function(self)
-			self:diffuse(PlayerColor(nil)):valign(0):maxwidth(96):maxheight(11)
+			self:diffuse(PlayerColor(nil)):valign(0)
+			local multi = 1
 			if ThemePrefs.Get("ShowPercentage") then
-				if getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(PLAYER_1) and PLAYER_1 or OtherPlayer[PLAYER_1])) == 2 then else
-					self:halign(1.05)
+				if getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(PLAYER_1) and PLAYER_1 or OtherPlayer[PLAYER_1])) == 2 then multi = 0.5 else
+					self:halign(1.05):maxwidth(96):maxheight(11)
 				end
 			end
 			if isTopScreen("ScreenEvaluationWorkout") or isTopScreen("ScreenEvaluationCourseWorkout") then
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+88*WideScreenDiff()):zoom(2/3*WideScreenDiff())
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+88*WideScreenDiff()):zoom(2/3*WideScreenDiff()*multi)
 			elseif isTopScreen("ScreenEvaluationRave") then
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-196*WideScreenDiff() or SCREEN_CENTER_X+196*WideScreenDiff()):y(SCREEN_CENTER_Y+170*WideScreenDiff()):zoom(WideScreenDiff())
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-196*WideScreenDiff() or SCREEN_CENTER_X+196*WideScreenDiff()):y(SCREEN_CENTER_Y+170*WideScreenDiff()):zoom(WideScreenDiff()*multi)
 			else
-				self:x(player == PLAYER_1 and SCREEN_CENTER_X-199*WideScreenDiff() or SCREEN_CENTER_X+199*WideScreenDiff()):y(SCREEN_CENTER_Y+60*WideScreenDiff()):zoom(WideScreenDiff())
+				self:x(player == PLAYER_1 and SCREEN_CENTER_X-199*WideScreenDiff() or SCREEN_CENTER_X+199*WideScreenDiff()):y(SCREEN_CENTER_Y+60*WideScreenDiff()):zoom(WideScreenDiff()*multi)
 			end
 			local pss = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 			local output = 0
@@ -53,7 +60,22 @@ return Def.ActorFrame{
 					Diffuse = PlayerColorSemi(nil),
 				})
 			elseif scoreType == 2 then
-				self:settext(FormatPercentScore(DP(player)*W0Percent)) -- PERCENT
+				local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+				local w1 = stats:GetTapNoteScores('TapNoteScore_W1')
+				local w2 = stats:GetTapNoteScores('TapNoteScore_W2')
+				local w3 = stats:GetTapNoteScores('TapNoteScore_W3')
+				local w4 = stats:GetTapNoteScores('TapNoteScore_W4')
+				local w5 = stats:GetTapNoteScores('TapNoteScore_W5')
+				local ms = stats:GetTapNoteScores('TapNoteScore_Miss')
+				local hd = stats:GetHoldNoteScores('HoldNoteScore_Held')
+				local lg = stats:GetHoldNoteScores('HoldNoteScore_LetGo')
+				local mh = stats:GetHoldNoteScores('HoldNoteScore_MissedHold')
+				local hm = stats:GetTapNoteScores('TapNoteScore_HitMine')
+				local W0Count = getenv("W0"..pname(player))
+				local W1Count = getenv("W1"..pname(player))
+				local cur = (W0Count*3.5)+(W1Count*3)+(w2*2)+w3+hd-hm
+				local all = taps*3.5+holds
+				self:settext(FormatPercentScore(math.floor(cur/all*10000)/10000)) -- PERCENT
 			elseif scoreType == 3 then
 				output = math.round(DPCur(player)*W0Percent)
 				self:settextf("%04d",output) -- EX

@@ -1,5 +1,18 @@
 local player = ...
-local scoreType = getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(player) and player or OtherPlayer[player]))
+local taps = 0
+local holds = 0
+
+local StepsOrTrail = GAMESTATE:IsCourseMode() and GAMESTATE:GetCurrentTrail(player) or GAMESTATE:GetCurrentSteps(player)
+if StepsOrTrail then
+	local holdlifts = isOutFox(20210400) and GAMESTATE:GetPlayerState(player):GetPlayerOptions('ModsLevel_Song'):HoldLifts() or false
+	if IsCourseSecret() or not IsCourseFixed() then
+		taps = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_TapsAndHolds")
+		holds = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Holds") + RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Rolls")*(holdlifts and 2 or 1)
+	else
+		taps = StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_TapsAndHolds") or 0
+		holds = (StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Holds') + StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Rolls'))*(holdlifts and 2 or 1)
+	end
+end
 
 return Def.BitmapText {
 	File = "_r bold numbers",
@@ -17,7 +30,22 @@ return Def.BitmapText {
 		else
 			self:x(player == PLAYER_1 and SCREEN_CENTER_X-199*WideScreenDiff() or SCREEN_CENTER_X+199*WideScreenDiff()):y(SCREEN_CENTER_Y+60*WideScreenDiff()):zoom(WideScreenDiff())
 		end
-		self:settext(FormatPercentScore(DP(player)))
+		local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+		local w1 = stats:GetTapNoteScores('TapNoteScore_W1')
+		local w2 = stats:GetTapNoteScores('TapNoteScore_W2')
+		local w3 = stats:GetTapNoteScores('TapNoteScore_W3')
+		local w4 = stats:GetTapNoteScores('TapNoteScore_W4')
+		local w5 = stats:GetTapNoteScores('TapNoteScore_W5')
+		local ms = stats:GetTapNoteScores('TapNoteScore_Miss')
+		local hd = stats:GetHoldNoteScores('HoldNoteScore_Held')
+		local lg = stats:GetHoldNoteScores('HoldNoteScore_LetGo')
+		local mh = stats:GetHoldNoteScores('HoldNoteScore_MissedHold')
+		local hm = stats:GetTapNoteScores('TapNoteScore_HitMine')
+		local W0Count = getenv("W0"..pname(player))
+		local W1Count = getenv("W1"..pname(player))
+		local cur = (W0Count*3.5)+(W1Count*3)+(w2*2)+w3+hd-hm
+		local all = taps*3.5+holds
+		self:settext(FormatPercentScore(math.floor(cur/all*10000)/10000))
 	end,
 	OnCommand=function(self)
 		self:addx(player == PLAYER_1 and -EvalTweenDistance() or EvalTweenDistance()):sleep(3):decelerate(0.3):addx(player == PLAYER_1 and EvalTweenDistance() or -EvalTweenDistance())

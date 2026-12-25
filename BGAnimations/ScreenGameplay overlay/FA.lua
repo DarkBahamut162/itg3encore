@@ -134,21 +134,28 @@ local SN = {
 	TapNoteScore_W5 = true,
 }
 
+local taps = 0
+local holds = 0
+
 return Def.ActorFrame{
 	OnCommand=function(self)
 		self:visible(isGamePlay() and (getenv("SetScoreFA"..pname(player)) or forceFA(player)))
 		if isGamePlay() or isSurvival(player) then self:SetUpdateFunction(UpdateScore) end
 		if IsIIDXFrame(PLAYER_1) then self:visible(false) end
-		if scoreType == 4 or scoreType == 5 or scoreType == 6 or scoreType == 7 then
+		if scoreType == 2 or scoreType == 4 or scoreType == 5 or scoreType == 6 or scoreType == 7 then
 			local StepsOrTrail = GAMESTATE:IsCourseMode() and GAMESTATE:GetCurrentTrail(player) or GAMESTATE:GetCurrentSteps(player)
 			if StepsOrTrail then
 				local holdlifts = isOutFox(20210400) and GAMESTATE:GetPlayerState(player):GetPlayerOptions('ModsLevel_Song'):HoldLifts() or false
 				if IsCourseSecret() or not IsCourseFixed() then
-					stepSize = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_TapsAndHolds")
-					stepSize = math.max(stepSize + (RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Holds") + RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Rolls")*(holdlifts and 2 or 1)),1)
+					taps = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_TapsAndHolds")
+					stepSize =taps
+					holds = RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Holds") + RadarCategory_Trail(StepsOrTrail,player,"RadarCategory_Rolls")*(holdlifts and 2 or 1)
+					stepSize = math.max(stepSize + holds,1)
 				else
-					stepSize = StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_TapsAndHolds") or 0
-					stepSize = math.max(stepSize + (StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Holds') + StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Rolls'))*(holdlifts and 2 or 1),1)
+					taps = StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_TapsAndHolds") or 0
+					stepSize = taps
+					holds = StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Holds') + StepsOrTrail:GetRadarValues(player):GetValue('RadarCategory_Rolls')*(holdlifts and 2 or 1)
+					stepSize = math.max(stepSize + holds,1)
 				end
 			end
 		end
@@ -264,10 +271,23 @@ return Def.ActorFrame{
 					Diffuse = PlayerColorSemi(nil),
 				})
 			elseif scoreType == 2 then
+				local w1 = pss:GetTapNoteScores('TapNoteScore_W1')
+				local w2 = pss:GetTapNoteScores('TapNoteScore_W2')
+				local w3 = pss:GetTapNoteScores('TapNoteScore_W3')
+				local w4 = pss:GetTapNoteScores('TapNoteScore_W4')
+				local w5 = pss:GetTapNoteScores('TapNoteScore_W5')
+				local ms = pss:GetTapNoteScores('TapNoteScore_Miss')
+				local hd = pss:GetHoldNoteScores('HoldNoteScore_Held')
+				local lg = pss:GetHoldNoteScores('HoldNoteScore_LetGo')
+				local mh = pss:GetHoldNoteScores('HoldNoteScore_MissedHold')
+				local hm = pss:GetTapNoteScores('TapNoteScore_HitMine')
+				local cur = (W0Count*3.5)+(W1Count*3)+(w2*2)+w3+hd-hm
+				local curmax = (w1+w2+w3+w4+w5+ms)*3.5+hd+lg+mh
+				local all = taps*3.5+holds
 				if scoreDirection == 1 then
-					output = animateScore(DP(player)*10000*W0Percent,displayScore)/100
+					output = animateScore(math.floor(cur/all*10000),displayScore)/100
 				else
-					output = animateScore((DPMax(player)-(DPCurMax(player)-DPCur(player)))/DPMax(player)*10000*W0Percent,displayScore)/100
+					output = animateScore((all-(curmax-cur))/all*10000,displayScore)/100
 				end
 				self:settextf("%1.2f%%",output) -- PERCENT
 			elseif scoreType == 3 then
@@ -284,7 +304,7 @@ return Def.ActorFrame{
 				})
 			elseif scoreType == 4 then
 				local score = 0
-                local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+				local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 				local w1 = stats:GetTapNoteScores('TapNoteScore_W1')
 				local w2 = stats:GetTapNoteScores('TapNoteScore_W2')
 				local w3 = stats:GetTapNoteScores('TapNoteScore_W3')
@@ -313,7 +333,7 @@ return Def.ActorFrame{
 				})
 			elseif scoreType == 5 then
 				local score = 0
-                local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+				local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 				local w1 = stats:GetTapNoteScores('TapNoteScore_W1')
 				local w2 = stats:GetTapNoteScores('TapNoteScore_W2')
 				local w3 = stats:GetTapNoteScores('TapNoteScore_W3')
@@ -342,7 +362,7 @@ return Def.ActorFrame{
 				})
 			elseif scoreType == 6 then
 				local score = 0
-                local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+				local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 				local w1 = stats:GetTapNoteScores('TapNoteScore_W1')
 				local w2 = stats:GetTapNoteScores('TapNoteScore_W2')
 				local w3 = stats:GetTapNoteScores('TapNoteScore_W3')
@@ -368,7 +388,7 @@ return Def.ActorFrame{
 				})
 			elseif scoreType == 7 then
 				local score = 0
-                local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
+				local stats = STATSMAN:GetCurStageStats():GetPlayerStageStats(player)
 				local w1 = stats:GetTapNoteScores('TapNoteScore_W1')
 				local w2 = stats:GetTapNoteScores('TapNoteScore_W2')
 				local w3 = stats:GetTapNoteScores('TapNoteScore_W3')
