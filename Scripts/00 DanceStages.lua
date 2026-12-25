@@ -153,7 +153,7 @@ end
 
 function OptionRowCharacters()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Characters",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -177,9 +177,7 @@ function OptionRowCharacters()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end
 
 
@@ -239,7 +237,7 @@ end
 
 function SelectDanceStage()
 	local choiceListDS = GetAllDanceStagesNames()
-	local t = {
+	return {
 		Name = "DanceStage",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -258,15 +256,13 @@ function SelectDanceStage()
 				if list[number] then WritePrefToFile("SelectDanceStage",choiceListDS[number]) end
 			end
 		end
-	}   
-    setmetatable( t, t )
-    return t
+	}
 end
 
 --------------------
 
 function CutInOverVideo()
-	local t = {
+	return {
 		Name = "CutInOverVideo",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -297,13 +293,11 @@ function CutInOverVideo()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 
 function VideoOverStage()
-	local t = {
+	return {
 		Name = "VideoOverStage",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -334,8 +328,6 @@ function VideoOverStage()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 function VoverS()
@@ -347,7 +339,7 @@ function VoverS()
 end
 
 function BoomSync()
-	local t = {
+	return {
 		Name = "BoomSync",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -378,13 +370,11 @@ function BoomSync()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 
 function CharacterSync()
-	local t = {
+	return {
 		Name = "CharacterSync",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -415,13 +405,11 @@ function CharacterSync()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 
 function DiscoStars()
-	local t = {
+	return {
 		Name = "DiscoStars",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -456,12 +444,10 @@ function DiscoStars()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 function RMStage()
-	local t = {
+	return {
 		Name = "RMStage",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -492,13 +478,11 @@ function RMStage()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 
 function CharaShadow()
-	local t = {
+	return {
 		Name = "CharaShadow",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -529,12 +513,10 @@ function CharaShadow()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 function SNEnv()
-	local t = {
+	return {
 		Name = "SNEnv",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -569,15 +551,13 @@ function SNEnv()
 			end
 		end
 	}
-	setmetatable( t, t )
-	return t
 end
 
 --------------------
 
 function Mate1()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Mate1",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -597,14 +577,12 @@ function Mate1()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end
 
 function Mate2()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Mate2",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -624,14 +602,12 @@ function Mate2()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end
 
 function Mate3()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Mate3",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -651,14 +627,12 @@ function Mate3()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end
 
 function Mate4()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Mate4",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -678,14 +652,12 @@ function Mate4()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end
 
 function Mate5()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Mate5",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -705,14 +677,12 @@ function Mate5()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end
 
 function Mate6()
 	local choiceList = GetAllCharacterNames()
-	local t = {
+	return {
 		Name = "Mate6",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -732,7 +702,5 @@ function Mate6()
 				end
 			end
 		end
-	}   
-	setmetatable( t, t )
-	return t
+	}
 end

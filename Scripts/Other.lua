@@ -989,7 +989,7 @@ function CachePref()
 		choices = { "Off", "LowRes", "FullRes" }
 	end
 
-	local t = {
+	return {
 		Name = name,
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1049,8 +1049,6 @@ function CachePref()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function VideoRenderer()

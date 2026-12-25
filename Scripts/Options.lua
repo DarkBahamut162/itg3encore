@@ -522,7 +522,7 @@ function InitPlayerOptions()
 end
 
 function OptionIIDXDifficultyGauge()
-	local t = {
+	return {
 		Name="IIDXDifficultyGauge",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -546,12 +546,10 @@ function OptionIIDXDifficultyGauge()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXDifficultyClass()
-	local t = {
+	return {
 		Name="IIDXDifficultyClass",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -575,12 +573,10 @@ function OptionIIDXDifficultyClass()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionFlare()
-	local t = {
+	return {
 		Name="Flare",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -613,8 +609,6 @@ function OptionFlare()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionOrientation()
@@ -624,7 +618,7 @@ function OptionOrientation()
 		return dirs
 	end
 
-	local t = {
+	return {
 		Name = "Orientation",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -645,12 +639,10 @@ function OptionOrientation()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionPlayfield()
-	local t = {
+	return {
 		Name = "PlayfieldMods",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -670,12 +662,10 @@ function OptionPlayfield()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionTournamentOptions()
-	local t = {
+	return {
 		Name="TournamentOptions",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -695,12 +685,10 @@ function OptionTournamentOptions()
 			setenv("HideLife"..pname(pn),SaveUserPref(pn, "HideLife", list[4]))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionUnderFieldOptions()
-	local t = {
+	return {
 		Name="UnderFieldOptions",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -718,12 +706,10 @@ function OptionUnderFieldOptions()
 			setenv("UnderHoldJudgments"..pname(pn),SaveUserPref(pn, "UnderHoldJudgments", list[3]))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionMovePlayerfieldStats()
-	local t = {
+	return {
 		Name="MovePlayerfieldStats",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -747,8 +733,6 @@ function OptionMovePlayerfieldStats()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionSetScoreType()
@@ -763,7 +747,7 @@ function OptionSetScoreType()
 	local options = GetScoreTypes(isEtterna("0.50"))
 	options[#options+1] = "FA+"
 
-	local t = {
+	return {
 		Name="SetScoreType",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -799,8 +783,6 @@ function OptionSetScoreType()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionErrorBar()
@@ -811,7 +793,7 @@ function OptionErrorBar()
 			return { "Off","Fantastic","Excellent","Great","Decent","Way Off","Miss","Show ms" }
 		end
 	end
-	local t = {
+	return {
 		Name="ErrorBar",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -841,12 +823,10 @@ function OptionErrorBar()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionDisableTimingWindow()
-	local t = {
+	return {
 		Name="DisableTimingWindow",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -870,8 +850,6 @@ function OptionDisableTimingWindow()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function NumberToBits(num,bits)
@@ -886,7 +864,7 @@ function NumberToBits(num,bits)
 end
 
 function OptionShowColumnCues()
-	local t = {
+	return {
 		Name="ShowColumnCues",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -908,8 +886,6 @@ function OptionShowColumnCues()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionShowColumnFlashes()
@@ -920,7 +896,7 @@ function OptionShowColumnFlashes()
 			return { "Miss","Way Off","Decent","Great","Excellent","Fantastic" }
 		end
 	end
-	local t = {
+	return {
 		Name="ShowColumnFlashes",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -937,12 +913,10 @@ function OptionShowColumnFlashes()
 			setenv("ShowColumnFlashes"..pname(pn),SaveUserPref(pn, "ShowColumnFlashes", total))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionBeatBars()
-	local t = {
+	return {
 		Name="BeatBars",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -959,12 +933,10 @@ function OptionBeatBars()
 			setenv("BeatBars"..pname(pn),SaveUserPref(pn, "BeatBars", total))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionBeatBarsOutFox()
-	local t = {
+	return {
 		Name="BeatBarsOutFox",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -981,8 +953,6 @@ function OptionBeatBarsOutFox()
 			setenv("BeatBarsOutFox"..pname(pn),SaveUserPref(pn, "BeatBarsOutFox", total))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionRowScreenFilter()
@@ -996,7 +966,7 @@ function OptionRowScreenFilter()
 		return split(",",temp)
 	end
 
-	local t = {
+	return {
 		Name="ScreenFilter",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1016,8 +986,6 @@ function OptionRowScreenFilter()
 			setenv("ScreenFilter"..pname(pn),SaveUserPref(pn, "ScreenFilter", val))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionShowStats()
@@ -1031,7 +999,7 @@ function OptionShowStats()
 		options[#options+1] = "Mini"
 	end
 
-	local t = {
+	return {
 		Name="PlayerStats",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -1067,12 +1035,10 @@ function OptionShowStats()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionPlayerNoteGraph()
-	local t = {
+	return {
 		Name="PlayerNoteGraph",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -1126,14 +1092,12 @@ function OptionPlayerNoteGraph()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionSetPacemaker()
 	local selection = {'D+','C-','C','C+','B-','B','B+','A-','A','A+','S-','S','S+','★','★★','★★★','★★★★'}
 	if not isEtterna("0.55") and UsesStepCache() then selection[#selection+1] = "±" end
-	local t = {
+	return {
 		Name="SetPacemaker",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1157,12 +1121,10 @@ function OptionSetPacemaker()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionSetPacemakerFail()
-	local t = {
+	return {
 		Name="SetPacemakerFail",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1186,12 +1148,10 @@ function OptionSetPacemakerFail()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionPlayerAssists()
-	local t = {
+	return {
 		Name="PlayerAssists",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -1207,12 +1167,10 @@ function OptionPlayerAssists()
 			setenv("ShowStopAssist"..pname(pn),SaveUserPref(pn, "ShowStopAssist", list[2]))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionPlayerModifiers()
-	local t = {
+	return {
 		Name="PlayerModifiers",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -1226,12 +1184,10 @@ function OptionPlayerModifiers()
 			setenv("ShowMods"..pname(pn),SaveUserPref(pn, "ShowMods", list[1]))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionOrientationRestricted()
-	local t = {
+	return {
 		Name = "Orientation",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1250,12 +1206,10 @@ function OptionOrientationRestricted()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionSongFrame()
-	local t = {
+	return {
 		Name = "SongFrame",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1276,12 +1230,10 @@ function OptionSongFrame()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXFrame()
-	local t = {
+	return {
 		Name = "IIDXFrame",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1302,12 +1254,10 @@ function OptionIIDXFrame()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXVisibility()
-	local t = {
+	return {
 		Name="IIDXVisibility",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -1330,12 +1280,10 @@ function OptionIIDXVisibility()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXDouble()
-	local t = {
+	return {
 		Name="IIDXDouble",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1351,8 +1299,6 @@ function OptionIIDXDouble()
 			setenv("IIDXDouble"..pname(pn),SaveUserPref(pn, "IIDXDouble", list[2]))
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function IIDXcheck()
@@ -1364,7 +1310,7 @@ function IIDXcheck()
 end
 
 function OptionIIDXJudgment()
-	local t = {
+	return {
 		Name = "IIDXJudgment",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1385,12 +1331,10 @@ function OptionIIDXJudgment()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXJudgmentBrightness()
-	local t = {
+	return {
 		Name = "IIDXJudgmentBrightness",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1411,8 +1355,6 @@ function OptionIIDXJudgmentBrightness()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function IIDXNoteskinCheck(player)
@@ -1421,7 +1363,7 @@ function IIDXNoteskinCheck(player)
 end
 
 function OptionIIDXBeam()
-	local t = {
+	return {
 		Name = "IIDXBeam",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1442,12 +1384,10 @@ function OptionIIDXBeam()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXBeamBrightness()
-	local t = {
+	return {
 		Name = "IIDXBeamBrightness",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1468,12 +1408,10 @@ function OptionIIDXBeamBrightness()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXBeamLength()
-	local t = {
+	return {
 		Name = "IIDXBeamLength",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1494,12 +1432,10 @@ function OptionIIDXBeamLength()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXNote()
-	local t = {
+	return {
 		Name = "IIDXNote",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1520,12 +1456,10 @@ function OptionIIDXNote()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXNoteBackgroundBrightness()
-	local t = {
+	return {
 		Name = "IIDXNoteBackgroundBrightness",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1546,12 +1480,10 @@ function OptionIIDXNoteBackgroundBrightness()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXNoteBrightness()
-	local t = {
+	return {
 		Name = "IIDXNoteBrightness",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1572,12 +1504,10 @@ function OptionIIDXNoteBrightness()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXNoteLength()
-	local t = {
+	return {
 		Name = "IIDXNoteLength",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1598,12 +1528,10 @@ function OptionIIDXNoteLength()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXExplosion()
-	local t = {
+	return {
 		Name = "IIDXExplosion",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1624,12 +1552,10 @@ function OptionIIDXExplosion()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXExplosionBrightness()
-	local t = {
+	return {
 		Name = "IIDXExplosionBrightness",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1650,12 +1576,10 @@ function OptionIIDXExplosionBrightness()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionIIDXTurntable()
-	local t = {
+	return {
 		Name = "IIDXTurntable",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1676,12 +1600,10 @@ function OptionIIDXTurntable()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionHoldJudgment()
-	local t = {
+	return {
 		Name = "HoldJudgment",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1702,12 +1624,10 @@ function OptionHoldJudgment()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionJudgment()
-	local t = {
+	return {
 		Name = "Judgment",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1728,12 +1648,10 @@ function OptionJudgment()
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function OptionGreenNumber()
-	local t = {
+	return {
 		Name = "GreenNumber",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectMultiple",
@@ -1759,8 +1677,6 @@ function OptionGreenNumber()
 			return true
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function ScreenAfterPlayerOptions(part)
@@ -1802,7 +1718,7 @@ function ScreenAfterPlayerOptions(part)
 		end
 	end
 
-	local t = {
+	return {
 		Name = "AfterPlayerOptions",
 		LayoutType = "ShowAllInRow",
 		SelectType = "SelectOne",
@@ -1820,8 +1736,6 @@ function ScreenAfterPlayerOptions(part)
 			end
 		end
 	}
-	setmetatable(t, t)
-	return t
 end
 
 function DisplayCustomModifiersText(pn)
