@@ -99,7 +99,7 @@ function IIDXLifeBar(pn)
 	local typ = getenv("IIDXDifficultyGauge"..pname(pn)) or 0
 	local class = getenv("IIDXDifficultyClass"..pname(pn)) or 0
 	if GAMESTATE:IsCourseMode() then
-		if class == 1 then return "red" elseif class == 2 then return "gold" end
+		if class <= 1 then return "red" elseif class == 2 then return "gold" end
 	else
 		if typ == 0 then return "red" elseif typ == 1 then return "59" elseif typ <= 3 then return "79" elseif typ == 4 then return "red" elseif typ == 5 then return "gold" end
 	end
