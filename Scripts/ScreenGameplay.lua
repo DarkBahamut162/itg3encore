@@ -68,7 +68,7 @@ function GetIIDXFrame(pn)
 		if frame == "_random" or frame == "random" then
 			local rng = GAMESTATE:GetStageSeed()
 			local frames = { "_10th", "_red", "_happysky", "_distorted", "_gold", "_troopers", "_empress", "_sirius", "_resortanthem" }
-			return frames[rng%8+1]
+			return frames[rng%#frames+1]
 		end
 
 		return frame
@@ -96,17 +96,23 @@ function IIDXLifeBar(pn)
 	local flare = (getenv("Flare"..pname(pn)) or 0) > 0
 	if flare then return "white" end
 
-	local type = getenv("IIDXDifficultyGauge"..pname(pn)) or 0
+	local typ = getenv("IIDXDifficultyGauge"..pname(pn)) or 0
 	local class = getenv("IIDXDifficultyClass"..pname(pn)) or 0
-	if type == 0 then return "red" elseif type == 1 then return "59" elseif type <= 3 then return "79" elseif type == 4 or class == 1 then return "red" elseif type == 5 or class == 2 then return "gold" end
+	if GAMESTATE:IsCourseMode() then
+		if class == 1 then return "red" elseif class == 2 then return "gold" end
+	else
+		if typ == 1 then return "59" elseif typ <= 3 then return "79" elseif typ == 4 then return "red" elseif typ == 5 then return "gold" end
+	end
 end
 
 function songfail(bVertex)
 	local curSong = GAMESTATE:GetCurrentSong()
 	if curSong then
 		local title = curSong:GetDisplayFullTitle()
-		if title == "VerTex" or title == "VerTex²" or title == "VerTex^3" or
-			title == "VerTex³" or title == "VerTex3" or title == "VVV" then
+		if title == "VerTex" or title == "VerTex²" or title == "VerTex³" or
+			title == "VerTex^2" or title == "VerTex^3" or
+			title == "VerTex2" or title == "VerTex3" or
+			title == "VV" or title == "VVV" then
 			return bVertex and true or false
 		end
 	end
@@ -224,7 +230,6 @@ function GameplayMarginsFix(enabled_players,styletype)
 
 	if Center1Player() then
 		local style_width = style:GetWidth(GAMESTATE:GetMasterPlayerNumber())
-		local pn = enabled_players[1]
 		local center = _screen.cx
 		local left = center - style_width
 		local right = _screen.w - center - style_width
@@ -362,9 +367,9 @@ function getMaxNotes(player)
 	if StepsOrTrail then
 		if GAMESTATE:GetCurrentGame():CountNotesSeparately() then
 			if not VersionDateCheck(20150500) then
-				return RadarCategory_Notes(SongOrCourse,StepsOrTrail)
+				return RadarCategory_Notes(SongOrCourse,StepsOrTrail) or 0
 			else
-				return StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_Notes")
+				return StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_Notes") or 0
 			end
 		else
 			return StepsOrTrail:GetRadarValues(player):GetValue("RadarCategory_TapsAndHolds") or 0

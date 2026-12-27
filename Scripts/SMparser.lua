@@ -33,35 +33,36 @@ local function GetSimfileString(steps)
 	local filename = steps:GetFilename()
 	if not filename or filename == "" then return end
 
-	local filetype = filename:match("[^.]+$"):lower()
+	local filetype = filename:match("%.([^.]+)$")
+	if not filetype then return else filetype = filetype:lower() end
 	if not (filetype=="ssc" or filetype=="sm" or filetype=="edit") then return end
 
 	local f = RageFileUtil.CreateRageFile()
 	local contents
 
-	if f:Open(filename, 1) then contents = f:Read() end
+	if f:Open(filename,1) then contents = f:Read() end
 
 	f:destroy()
 
-	return contents, filetype
+	return contents,filetype
 end
 
 local function MinimizeChart(chartString)
 	local function MinimizeMeasure(measure)
 		local minimal = false
 
-		while not minimal and #measure % 2 == 0 do
+		while not minimal and #measure > 0 and #measure % 2 == 0 do
 			local allZeroes = true
-			for i=2, #measure, 2 do
-				if measure[i] ~= string.rep('0', measure[i]:len()) then
+			for i=2,#measure,2 do
+				if measure[i] ~= string.rep('0',measure[i]:len()) then
 					allZeroes = false
 					break
 				end
 			end
 
 			if allZeroes then
-				for i=2, #measure/2+1 do
-					table.remove(measure, i)
+				for i=2,#measure/2+1 do
+					table.remove(measure,i)
 				end
 			else
 				minimal = true
@@ -76,54 +77,52 @@ local function MinimizeChart(chartString)
 		if line == ',' then
 			MinimizeMeasure(curMeasure)
 			for row in ivalues(curMeasure) do
-				table.insert(finalChartData, row)
+				table.insert(finalChartData,row)
 			end
-			table.insert(finalChartData, ',')
-			for i=1, #curMeasure do
-				table.remove(curMeasure, 1)
-			end
+			table.insert(finalChartData,',')
+			curMeasure = {}
 		else
-			table.insert(curMeasure, line)
+			table.insert(curMeasure,line)
 		end
 	end
 
 	if #curMeasure > 0 then
 		MinimizeMeasure(curMeasure)
 		for row in ivalues(curMeasure) do
-			table.insert(finalChartData, row)
+			table.insert(finalChartData,row)
 		end
 	end
 
-	return table.concat(finalChartData, '\n')
+	return table.concat(finalChartData,'\n')
 end
 
 local function NormalizeFloatDigits(param)
 	local function NormalizeDecimal(decimal)
-		decimal = decimal:gsub("%c", "")
+		decimal = decimal:gsub("%c","")
 		local rounded = tonumber(decimal)
 
 		local mult = 10^3
 		rounded = (rounded * mult + 0.5 - (rounded * mult + 0.5) % 1) / mult
-		return string.format("%.3f", rounded)
+		return string.format("%.3f",rounded)
 	end
 
 	local paramParts = {}
 	for beat_bpm in param:gmatch('[^,]+') do
-		local beat, bpm = beat_bpm:match('(.+)=(.+)')
-		table.insert(paramParts, NormalizeDecimal(beat) .. '=' .. NormalizeDecimal(bpm))
+		local beat,bpm = beat_bpm:match('([^=]+)=([^=]+)')
+		table.insert(paramParts,NormalizeDecimal(beat)..'='..NormalizeDecimal(bpm))
 	end
-	return table.concat(paramParts, ',')
+	return table.concat(paramParts,',')
 end
 
-local function MixedCaseRegex(str)
+function MixedCaseRegex(str)
 	local t = {}
 	for c in str:gmatch(".") do
-		t[#t+1] = "[" .. c:upper() .. c:lower() .. "]"
+		t[#t+1] = "["..c:upper()..c:lower().."]"
 	end
-	return table.concat(t, "")
+	return table.concat(t,"")
 end
 
-local function GetSimfileChartString(SimfileString, StepsType, Difficulty, StepsDescription, Meter, Filetype)
+local function GetSimfileChartString(SimfileString,StepsType,Difficulty,StepsDescription,Meter,Filetype)
 	local NoteDataString = nil
 	local BPMs = nil
 
@@ -142,9 +141,9 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 	local dupCheck = {}
 
 	if Filetype == "ssc" then
-		local topLevelBpm = NormalizeFloatDigits(SimfileString:match("#"..BPMS..":(.-);"):gsub("%s+", ""))
+		local topLevelBpm = NormalizeFloatDigits(SimfileString:match("#"..BPMS..":(.-);"):gsub("%s+",""))
 		for noteData in SimfileString:gmatch("#"..NOTEDATA..".-#"..NOTES.."2?:[^;]*") do
-			local normalizedNoteData = noteData:gsub('\r\n?', '\n')
+			local normalizedNoteData = noteData:gsub('\r\n?','\n')
 
 			local stepsType = ''
 			for st in normalizedNoteData:gmatch("#"..STEPSTYPE..":(.-);") do
@@ -153,7 +152,7 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 					break
 				end
 			end
-			stepsType = stepsType:gsub("%s+", ""):lower()
+			stepsType = stepsType:gsub("%s+",""):lower()
 
 			local difficulty = ''
 			for diff in normalizedNoteData:gmatch("#"..DIFFICULTY..":(.-);") do
@@ -162,10 +161,10 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 					break
 				end
 			end
-			difficulty = difficulty:gsub("%s+", ""):lower()
+			difficulty = difficulty:gsub("%s+",""):lower()
 
 			if not isOutFox() then
-				local found = FindInTable(difficulty, dupCheck)
+				local found = FindInTable(difficulty,dupCheck)
 				if not found then
 					table.insert(dupCheck,difficulty)
 				else
@@ -192,11 +191,11 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 			if (stepsType == StepsType and difficulty == Difficulty and meter == Meter) then
 				if (difficulty ~= "edit" or description == StepsDescription) then
 					local splitBpm = normalizedNoteData:match("#"..BPMS..":(.-);") or ''
-					splitBpm = splitBpm:gsub("%s+", "")
+					splitBpm = splitBpm:gsub("%s+","")
 
 					if #splitBpm == 0 then BPMs = topLevelBpm else BPMs = NormalizeFloatDigits(splitBpm) end
 
-                    NoteDataString = normalizedNoteData:match("#"..NOTES.."2?:[\n]*([^;]*)\n?$"):gsub("//[^\n]*", ""):gsub('[\r\t\f\v ]+', ''):gsub('{(.-)}', ''):gsub('[{}]', '')
+					NoteDataString = normalizedNoteData:match("#"..NOTES.."2?:[\n]*([^;]*)\n?$"):gsub("//[^\n]*",""):gsub('[\r\t\f\v ]+',''):gsub('{(.-)}',''):gsub('[{}]','')
 					NoteDataString = MinimizeChart(NoteDataString)
 					break
 				end
@@ -204,23 +203,23 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 		end
 	elseif Filetype == "sm" or Filetype == "edit" then
 		BPMs = SimfileString:match("#"..BPMS..":(.-);")
-		if BPMs then BPMs = NormalizeFloatDigits(BPMs:gsub("%s+", "")) else BPMs = "" end
+		if BPMs then BPMs = NormalizeFloatDigits(BPMs:gsub("%s+","")) else BPMs = "" end
 		for noteData in SimfileString:gmatch("#"..NOTES.."2?[^;]*") do
-			local normalizedNoteData = noteData:gsub('\r\n?', '\n')
+			local normalizedNoteData = noteData:gsub('\r\n?','\n')
 			local parts = {}
 			for part in (normalizedNoteData..":"):gmatch("([^:]*):") do
 				parts[#parts+1] = part
 			end
 
 			if #parts >= 7 then
-				local stepsType = parts[2]:gsub("[^%w-]", ""):lower()
-				local difficulty = parts[4]:gsub("[^%w]", "")
+				local stepsType = parts[2]:gsub("[^%w-]",""):lower()
+				local difficulty = parts[4]:gsub("[^%w]","")
 				difficulty = ToEnumShortString(OldStyleStringToDifficulty(difficulty)):lower()
-				local description = parts[3]:gsub("^%s*(.-)", "")
-				local meter = parts[5]:gsub("[^%w]", "")
+				local description = parts[3]:gsub("^%s*(.-)","")
+				local meter = parts[5]:gsub("[^%w]","")
 
 				if not isOutFox() then
-					local found = FindInTable(difficulty, dupCheck)
+					local found = FindInTable(difficulty,dupCheck)
 					if not found then
 						table.insert(dupCheck,difficulty)
 					else
@@ -230,7 +229,7 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 
 				if (stepsType == StepsType and difficulty == Difficulty and tonumber(meter) == Meter) then
 					if (difficulty ~= "edit" or description == StepsDescription) then
-						NoteDataString = parts[7]:gsub("//[^\n]*", ""):gsub('[\r\t\f\v ]+', '')
+						NoteDataString = parts[7]:gsub("//[^\n]*",""):gsub('[\r\t\f\v ]+','')
 						NoteDataString = MinimizeChart(NoteDataString)
 						break
 					end
@@ -239,15 +238,15 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Steps
 		end
 	end
 
-	return NoteDataString, BPMs
+	return NoteDataString,BPMs
 end
 
 local Bin2Hex = function(s)
 	local hex_bytes = {}
-	for i = 1, string.len(s), 1 do
-		hex_bytes[#hex_bytes+1] = string.format('%02x', string.byte(s, i))
+	for i = 1,string.len(s),1 do
+		hex_bytes[#hex_bytes+1] = string.format('%02x',string.byte(s,i))
 	end
-	return table.concat(hex_bytes, '')
+	return table.concat(hex_bytes,'')
 end
 
 if type(BinaryToHex) == "function" and BinaryToHex("\0") == "00" then
@@ -255,33 +254,33 @@ if type(BinaryToHex) == "function" and BinaryToHex("\0") == "00" then
 end
 
 function SMParser(steps,hash)
-	local stepsType = ToEnumShortString( steps:GetStepsType() ):gsub("_", "-"):lower()
-	local difficulty = ToEnumShortString( steps:GetDifficulty() )
+	local stepsType = ToEnumShortString(steps:GetStepsType()):gsub("_","-"):lower()
+	local difficulty = ToEnumShortString(steps:GetDifficulty())
 	local description = steps:GetDescription()
 	local meter = steps:GetMeter()
-    local simfileString, fileType = GetSimfileString( steps )
+	local simfileString,fileType = GetSimfileString(steps)
 
-    if simfileString then
-        local chartString, BPMs = GetSimfileChartString(simfileString, stepsType, difficulty, description, meter, fileType)
-        if chartString ~= nil and BPMs ~= nil then
+	if simfileString then
+		local chartString,BPMs = GetSimfileChartString(simfileString,stepsType,difficulty,description,meter,fileType)
+		if chartString ~= nil and BPMs ~= nil then
 			if hash then
-				local Hash = Bin2Hex(CRYPTMAN:SHA1String(chartString..BPMs)):sub(1, 16)
-				return chartString, Hash
+				local Hash = Bin2Hex(CRYPTMAN:SHA1String(chartString..BPMs)):sub(1,16)
+				return chartString,Hash
 			else
 				return chartString
 			end
-        end
-    end
+		end
+	end
 end
 
 function GetTechniques(chartString)
 	local RegexStep = "[124]"
 	local RegexAny = "."
 
-	local RegexL = "^" .. RegexStep .. RegexAny .. RegexAny .. RegexAny
-	local RegexD = "^" .. RegexAny .. RegexStep .. RegexAny .. RegexAny
-	local RegexU = "^" .. RegexAny .. RegexAny .. RegexStep .. RegexAny
-	local RegexR = "^" .. RegexAny .. RegexAny .. RegexAny .. RegexStep
+	local RegexL = "^"..RegexStep..RegexAny..RegexAny..RegexAny
+	local RegexD = "^"..RegexAny..RegexStep..RegexAny..RegexAny
+	local RegexU = "^"..RegexAny..RegexAny..RegexStep..RegexAny
+	local RegexR = "^"..RegexAny..RegexAny..RegexAny..RegexStep
 
 	local NumCrossovers = 0
 	local NumFootswitches = 0
@@ -290,7 +289,7 @@ function GetTechniques(chartString)
 	local NumBrackets = 0
 
 	local LastFoot = false
-	local WasLastStreamFlipped = false
+	local LastFlip = false
 	local LastStep
 	local LastRepeatedFoot
 	local StepsLR = {}
@@ -303,7 +302,7 @@ function GetTechniques(chartString)
 	local TrueLastFoot = nil
 	local JustBracketed = false
 
-	function CommitStream(tieBreakFoot)
+	local function CommitStream(tieBreakFoot)
 		local ns = #StepsLR
 		local nx = 0
 		for step in ivalues(StepsLR) do
@@ -332,7 +331,7 @@ function GetTechniques(chartString)
 		local splitIndex
 		local splitFirstUncrossedStepIndex
 		local numConsecutiveCrossed = 0
-		for i, step in ipairs(StepsLR) do
+		for i,step in ipairs(StepsLR) do
 			local stepIsCrossed = step == needFlip
 			if not splitIndex then
 				if stepIsCrossed then
@@ -357,7 +356,7 @@ function GetTechniques(chartString)
 
 			local StepsLR1 = {}
 			local StepsLR2 = {}
-			for i, step in ipairs(StepsLR) do
+			for i,step in ipairs(StepsLR) do
 				if i < splitIndex then
 					StepsLR1[#StepsLR1+1] = step
 				else
@@ -411,10 +410,10 @@ function GetTechniques(chartString)
 	for line in chartString:gmatch("[^%s*\r\n]+") do
 		if line:match(RegexStep) then
 			local step = ""
-			if line:match(RegexL) then step = step .. "L" end
-			if line:match(RegexD) then step = step .. "D" end
-			if line:match(RegexU) then step = step .. "U" end
-			if line:match(RegexR) then step = step .. "R" end
+			if line:match(RegexL) then step = step.."L" end
+			if line:match(RegexD) then step = step.."D" end
+			if line:match(RegexU) then step = step.."U" end
+			if line:match(RegexR) then step = step.."R" end
 
 			if step:len() == 1 then
 				if LastStep and step == LastStep then
@@ -452,7 +451,7 @@ function GetTechniques(chartString)
 
 					if isBracketLeft or isBracketRight then
 						if isBracketLeft and (not TrueLastFoot or TrueLastFoot == "R") then
-							if not step:match(TrueLastArrowR) then
+							if TrueLastArrowR ~= "" and not step:match(TrueLastArrowR) then
 								NumBrackets = NumBrackets + 1
 								TrueLastFoot = "L"
 								LastFoot = false
@@ -466,7 +465,7 @@ function GetTechniques(chartString)
 							end
 							LastArrowL = TrueLastArrowL
 						elseif isBracketRight and (not TrueLastFoot or TrueLastFoot == "L") then
-							if not step:match(TrueLastArrowL) then
+							if TrueLastArrowL ~= "" and not step:match(TrueLastArrowL) then
 								NumBrackets = NumBrackets + 1
 								TrueLastFoot = "R"
 								LastFoot = true
@@ -514,16 +513,16 @@ function GetTechniques(chartString)
 	end
 	CommitStream(nil)
 
-	return NumCrossovers, NumFootswitches, NumSideswitches, NumJacks, NumBrackets
+	return NumCrossovers,NumFootswitches,NumSideswitches,NumJacks,NumBrackets
 end
 
-function GetHashFromSimfileString(steps, simfileString, fileType)
-	local filename = steps:GetFilename()
-	local stepsType = ToEnumShortString( steps:GetStepsType() ):gsub("_", "-"):lower()
-	local difficulty = ToEnumShortString( steps:GetDifficulty() )
+function GetHashFromSimfileString(steps,simfileString,fileType)
+	local stepsType = ToEnumShortString(steps:GetStepsType()):gsub("_","-"):lower()
+	local difficulty = ToEnumShortString(steps:GetDifficulty())
 	local description = steps:GetDescription()
-	local chartString, BPMs = GetSimfileChartString(simfileString, stepsType, difficulty, description, fileType)
+	local meter = steps:GetMeter()
+	local chartString,BPMs = GetSimfileChartString(simfileString,stepsType,difficulty,description,meter,fileType)
 	if (not chartString) or (not BPMs) then return "" end
 
-	return Bin2Hex(CRYPTMAN:SHA1String(chartString..BPMs)):sub(1, 16)
+	return Bin2Hex(CRYPTMAN:SHA1String(chartString..BPMs)):sub(1,16)
 end

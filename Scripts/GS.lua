@@ -484,7 +484,7 @@ function ValidForGrooveStats(player,checkAUTO)
 		valid[15] = (failType == "FailType_Immediate" or failType == "FailType_ImmediateContinue")
 		valid[16] = not checkAUTO and true or getenv("EvalCombo"..pname(player))
 
-		local minTNSToScoreNores = ToEnumShortString(isITGmania(20230618) and PREFSMAN:GetPreference("MinTNSToScoreNotes") or po:MinTNSToHideNotes())
+		local minTNSToScoreNores = ToEnumShortString((isITGmania(20230618) and PREFSMAN:PreferenceExists("MinTNSToScoreNotes")) and PREFSMAN:GetPreference("MinTNSToScoreNotes") or po:MinTNSToHideNotes())
 		valid[17] = minTNSToScoreNores ~= "W1" and minTNSToScoreNores ~= "W2"
 	elseif isITGmania(20230618) then
 		local minTNSToScoreNores = ToEnumShortString(PREFSMAN:GetPreference("MinTNSToScoreNotes"))

@@ -52,7 +52,7 @@ function GetStepChartFacts()
 		Difficulty_Edit = 6
 	}
 
-	function updateOutput()
+	local function updateOutput()
 		StepChartFacts = addToOutput(StepChartFacts,currentGroup..":","\n")
 		local insert = false
 		for diff=1,#diffCount do
@@ -82,7 +82,7 @@ function GetStepChartFacts()
 		end
 	end
 
-	updateOutput()
+	if currentGroup ~= "" then updateOutput() end
 
 	return StepChartFacts
 end
@@ -193,13 +193,13 @@ function GetRandomModifierNames(n)
 		}
 		for i = 1, #addMods do mods[#mods + 1] = addMods[i] end
 		if isOutFox(20210400) then mods[#mods + 1] = "Holds To Lift Holds" end
-		if isOutFox() then mods[#mods + 1] = "Stealth Holds" end
+		mods[#mods + 1] = "Stealth Holds"
 		mods[#mods + 1] = "Stealth Mines"
 	end
 	
 	mods = tableshuffle( mods )
 	local s = ""
-	for i = 1,math.min(n,table.getn(mods)) do
+	for i = 1,math.min(n,#mods) do
 		s = s .. mods[i] .. "\n"
 	end
 	return s
@@ -283,38 +283,38 @@ end
 
 function StarIcon( Actor,pn )
 	local stars = StarAward( pn )
-	if stars < 10 then Actor:visible(0) end
-	if stars >= 10 then Actor:setstate(4) end
-	if stars >= 25 then Actor:setstate(5) end
-	if stars >= 50 then Actor:setstate(6) end
-	if stars >= 100 then Actor:setstate(7) end
+	if stars >= 100 then Actor:setstate(7)
+	elseif stars >= 50 then Actor:setstate(6)
+	elseif stars >= 25 then Actor:setstate(5)
+	elseif stars >= 10 then Actor:setstate(4)
+	elseif stars < 10 then Actor:visible(false) end
 end
 
 function QuadIcon( Actor,pn )
 	local quads = QuadAward( pn )
-	if quads < 10 then Actor:visible(0) end
-	if quads >= 10 then Actor:setstate(8) end
-	if quads >= 25 then Actor:setstate(9) end
-	if quads >= 50 then Actor:setstate(10) end
-	if quads >= 100 then Actor:setstate(11) end
+	if quads >= 100 then Actor:setstate(11)
+	elseif quads >= 50 then Actor:setstate(10)
+	elseif quads >= 25 then Actor:setstate(9)
+	elseif quads >= 10 then Actor:setstate(8)
+	elseif quads < 10 then Actor:visible(false) end
 end
 
 function PercentIcon( Actor,pn )
 	local perc = PercentAward( pn )
-	if perc < 500 then Actor:visible(0) end
-	if perc >= 500 then Actor:setstate(0) end
-	if perc >= 2500 then Actor:setstate(1) end
-	if perc >= 7500 then Actor:setstate(2) end
-	if perc >= 15000 then Actor:setstate(3) end
+	if perc >= 15000 then Actor:setstate(3)
+	elseif perc >= 7500 then Actor:setstate(2)
+	elseif perc >= 2500 then Actor:setstate(1)
+	elseif perc >= 500 then Actor:setstate(0)
+	elseif perc < 500 then Actor:visible(false) end
 end
 
 function CalorieIcon( Actor,pn )
 	local cals = CalorieAward( pn )
-	if cals < 250 then Actor:visible(0) end
-	if cals >= 250 then Actor:setstate(12) end
-	if cals >= 750 then Actor:setstate(13) end
-	if cals >= 1500 then Actor:setstate(14) end
-	if cals >= 3000 then Actor:setstate(15) end
+	if cals >= 3000 then Actor:setstate(15)
+	elseif cals >= 1500 then Actor:setstate(14)
+	elseif cals >= 750 then Actor:setstate(13)
+	elseif cals >= 250 then Actor:setstate(12)
+	elseif cals < 250 then Actor:visible(false) end
 end
 
 function getProfileSongs( pn )
@@ -347,7 +347,7 @@ function isDouble()
 		local styleType = style:GetStyleType()
 		return styleType == 'StyleType_OnePlayerTwoSides' or styleType == 'StyleType_TwoPlayersSharedSides'
 	end
-	return nil
+	return false
 end
 
 function isStepManiaY()
@@ -423,9 +423,9 @@ function isOutFoxV043(version)
 end
 
 function getAvatar(pn)
-	local avatar = LoadModule("Options.GetProfileData.lua")(pn)["Image"]
 	if isOutFox() then
-		if Basename(avatar) ~= "UserProfile generic icon.png" then return avatar else THEME:GetPathG("UserProfile","generic icon") end
+		local avatar = LoadModule("Options.GetProfileData.lua")(pn)["Image"]
+		if Basename(avatar) ~= "UserProfile generic icon.png" then return avatar else return THEME:GetPathG("UserProfile","generic icon") end
 	else
 		return false
 	end
@@ -440,8 +440,10 @@ function getSLAvatar(pn)
 	end
 	if PROFILEMAN:IsPersistentProfile(pn) then
 		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..pn:sub(-1))
-		local path = ActorUtil.ResolvePath(dir.."avatar",1,true) or ActorUtil.ResolvePath(dir.."profile picture",1,true)
-		if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return path end
+		if dir and dir ~= "" then
+			local path = ActorUtil.ResolvePath(dir.."avatar",1,true) or ActorUtil.ResolvePath(dir.."profile picture",1,true)
+			if path and ActorUtil.GetFileType(path) == "FileType_Bitmap" then return path end
+		end
 	end
 	return false
 end
@@ -484,7 +486,7 @@ end
 
 function isLTEKStepMania()
 	local test = string.find(ProductVersion(),"L-TEK")
-	return test
+	return test ~= nil
 end
 
 function isOpenDDR()
@@ -544,11 +546,11 @@ function GetLives(player)
 			songInSeconds = songInSeconds + (isOutFox(20211230) and entry:GetSteps():GetChartLength() or entry:GetSong():GetLastSecond()-entry:GetSong():GetFirstSecond())
 		end
 	else
-		songs = GAMESTATE:GetCurrentSong()
+		song = GAMESTATE:GetCurrentSong()
 		steps = GAMESTATE:GetCurrentSteps(player)
 		stepCounter = steps:GetRadarValues(player):GetValue('RadarCategory_TapsAndHolds')
 		holdCounter = steps:GetRadarValues(player):GetValue('RadarCategory_Holds')
-		songInSeconds = songInSeconds + (isOutFox(20211230) and steps:GetChartLength() or songs:GetLastSecond()-songs:GetFirstSecond())
+		songInSeconds = songInSeconds + (isOutFox(20211230) and steps:GetChartLength() or song:GetLastSecond()-song:GetFirstSecond())
 	end
 
 	if not GAMESTATE:IsCourseMode() then
@@ -745,7 +747,7 @@ function offsetMS(value)
 
 	local function AllChoices()
 		local ret = { }
-		for i = 1,high-low do
+		for i = 1,high-low+1 do
 			ret[i] = string.format('%d ms',i+low-1)
 		end
 		return ret
@@ -763,7 +765,7 @@ function offsetMS(value)
 			list[i] = true
 		end,
 		SaveSelections = function(self, list, pn)
-			for i=1, #AllChoices() do
+			for i=1, #self.Choices do
 				if list[i] then
 					PREFSMAN:SetPreference(value, (low + i - 1) / 1000)
 					break
@@ -837,11 +839,11 @@ function CustomSongsLoadTimeout()
 
 	for i = 1,9 do
 		values[#values+1] = i
-		choices[#values+1] = string.format('%ds',values[#values])
+		choices[#values] = string.format('%ds',values[#values])
 	end
 	for i = 0,10 do
 		values[#values+1] = 10+i*5
-		choices[#values+1] = string.format('%ds',values[#values])
+		choices[#values] = string.format('%ds',values[#values])
 	end
 
 	return {
@@ -887,8 +889,8 @@ function CustomSongsMaxSeconds()
 		OneChoiceForAllPlayers = true,
 		ExportOnChange = false,
 		LoadSelections = function(self, list, pn)
-			local time = Time(PREFSMAN:GetPreference("CustomSongsMaxSeconds")):gsub("^0*", "")
-			local i = FindInTable(time, choices) or 1
+			local time = PREFSMAN:GetPreference("CustomSongsMaxSeconds")
+			local i = FindInTable(time, values) or 1
 			list[i] = true
 		end,
 		SaveSelections = function(self, list, pn)
@@ -908,15 +910,15 @@ function CustomSongsMaxMegabytes()
 
 	for i = 1,9 do
 		values[#values+1] = i
-		choices[#values+1] = string.format('%d MB',values[#values])
+		choices[#values] = string.format('%d MB',values[#values])
 	end
 	for i = 1,9 do
 		values[#values+1] = 10*i
-		choices[#values+1] = string.format('%d MB',values[#values])
+		choices[#values] = string.format('%d MB',values[#values])
 	end
 	for i = 1,10 do
 		values[#values+1] = 100*i
-		choices[#values+1] = string.format('%d MB',values[#values])
+		choices[#values] = string.format('%d MB',values[#values])
 	end
 
 	return {
@@ -1011,7 +1013,7 @@ function CachePref()
 						if not isOutFoxV() then
 							if isOutFox(20201000) then
 								if i == 4 then
-									if PREFSMAN:PreferenceExists("ShowBanners") and not tobool(PREFSMAN:GetPreference("ShowBanners")) or false then
+									if PREFSMAN:PreferenceExists("ShowBanners") and not tobool(PREFSMAN:GetPreference("ShowBanners")) then
 										output = var.." has next to no effect since Banners have been turned off!"
 										if not bannerForced then output = addToOutput(output,"Replacement BannerDisplay activated!"," | ") end
 										bannerForced = true
@@ -1245,12 +1247,12 @@ function PercentageCheck(pn)
 	if not isTopScreen("ScreenDemonstration2") and (getenv("Flare"..pname(pn)) or 0) == 0 then
 		local drainType = GAMESTATE:GetPlayerState(pn):GetPlayerOptions('ModsLevel_Song'):DrainSetting()
 		if drainType == "DrainType_Normal" and not isMGD(pn) and not isSurvival(pn) then
-			local type = getenv("IIDXDifficultyGauge"..pname(pn)) or 0
+			local gauge = getenv("IIDXDifficultyGauge"..pname(pn)) or 0
 			local class = getenv("IIDXDifficultyClass"..pname(pn)) or 0
 			if GAMESTATE:IsCourseMode() then
 				if not isOni() then if class > 0 then ret = true end end
 			else
-				if type > 0 then ret = true end
+				if gauge > 0 then ret = true end
 			end
 		end
 	end

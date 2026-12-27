@@ -41,11 +41,10 @@ function GetThemeVersion()
 	if not FILEMAN:DoesFileExist(THEME:GetCurrentThemeDirectory().."/version.txt") then return "????????" end
 
 	local configfile = RageFileUtil.CreateRageFile()
-	configfile:Open(THEME:GetCurrentThemeDirectory().."/version.txt", 1)
-
-	ThemeVersion = configfile:Read():gsub('[-:]+','')
-
-	configfile:Close()
+	if configfile:Open(THEME:GetCurrentThemeDirectory().."/version.txt", 1) then
+		ThemeVersion = configfile:Read():gsub('[-:]+','')
+		configfile:Close()
+	end
 	configfile:destroy()
 
 	return split(" ",ThemeVersion)[1]
@@ -179,14 +178,19 @@ function GetSMParameter(song,parameter)
 	local file = RageFileUtil.CreateRageFile()
 	local tmp = {}
 	if file:Open(filePath,1) then
-		file:Seek(0)
 		local gLine = ""
 		local line
-		while true do
+		local notes = MixedCaseRegex("NOTES")
+		local notedata = MixedCaseRegex("NOTEDATA")
+		local single = MixedCaseRegex("SINGLE")
+		local double = MixedCaseRegex("DOUBLE")
+		local couple = MixedCaseRegex("COUPLE")
+		local solo = MixedCaseRegex("SOLO")
+		parameter = MixedCaseRegex(parameter)
+		while not file:AtEOF() do
 			line = file:GetLine()
-			if string.find(line,"#NOTES:") or string.find(line,"#NOTEDATA:")
-				or string.find(line,"#SINGLE:") or string.find(line,"#DOUBLE:") or string.find(line,"#COUPLE:") or string.find(line,"#SOLO:")
-				or file:AtEOF() then break
+			if string.find(line,"#"..notes..":") or string.find(line,"#"..notedata..":")
+				or string.find(line,"#"..single..":") or string.find(line,"#"..double..":") or string.find(line,"#"..couple..":") or string.find(line,"#"..solo..":") then break
 			elseif string.find(line,"#"..parameter..":") or gLine ~= "" then
 				gLine = gLine..""..split("//",line)[1]
 				if string.find(line,";") then break end
@@ -209,12 +213,10 @@ function GetSMParameter(song,parameter)
 				end
 			end
 		end
-	else
-		return ""
+		file:Close()
 	end
-	file:Close()
 	file:destroy()
-	return tmp[1]
+	return (tmp and tmp[1]) and tmp[1] or ""
 end
 
 function GetBMSParameter(steps,parameter)
@@ -223,20 +225,19 @@ function GetBMSParameter(steps,parameter)
 	local file = RageFileUtil.CreateRageFile()
 	local gLine = ""
 	if file:Open(filePath,1) then
-		file:Seek(0)
 		local line
-		while true do
+		parameter = MixedCaseRegex(parameter)
+		while not file:AtEOF() do
 			line = file:GetLine()
-			if file:AtEOF() then break
-			elseif string.find(line,"#"..parameter.." ") then
-				gLine = line:sub(string.len("#"..parameter.." "))
+			if string.find(line,"#"..parameter.." ") then
+				local _,endPos = string.find(line,"#"..parameter.." ")
+				gLine = line:sub(endPos+1)
+				--gLine = line:sub(string.len("#"..parameter.." "))
 				break
 			end
 		end
-	else
-		return ""
+		file:Close()
 	end
-	file:Close()
 	file:destroy()
 	return gLine
 end
@@ -246,7 +247,7 @@ function checkBMS()
 		local steps = GAMESTATE:GetCurrentSteps(GAMESTATE:GetMasterPlayerNumber())
 		local filename = steps and steps:GetFilename() or ""
 		if not filename or filename == "" then return false end
-		local filetype = filename:match("[^.]+$"):sub(-3,3):lower()
+		local filetype = filename:match("%.([^.]+)$"):sub(-3,3):lower()
 		local bms = filetype == "bms" or filetype == "bme" or filetype == "bml" or filetype == "pms"
 
 		if GAMESTATE:GetNumPlayersEnabled() == 1 then
@@ -263,14 +264,22 @@ function checkBMSHoldsBroken(steps)
 	if filePath:sub(-3):sub(2,2) ~= 'm' then return false end
 	local file = RageFileUtil.CreateRageFile()
 	local holds = {}
-	local lines = {}
+	--local lines = {}
 	if file:Open(filePath,1) then
-		file:Seek(0)
 		local line
-		while true do
+		while not file:AtEOF() do
 			line = file:GetLine()
-			if file:AtEOF() then break end
 			if string.find(line,"#[0-9][0-9][0-9][56][0-9]:") then
+				--[[
+				local check = line:sub(4):sub(-2)
+				local index = FindInTable(check,lines)
+				if index then
+					table.remove(lines,index)
+				else
+					table.insert(lines,check)
+				end
+				]]
+
 				line = splitByChunk(line:sub(8),2)
 				for row in ivalues(line) do
 					if row ~= "00" then
@@ -284,10 +293,11 @@ function checkBMSHoldsBroken(steps)
 				end
 			end
 		end
+		file:Close()
 	end
-	file:Close()
 	file:destroy()
-	return #holds>0 or #lines>0
+	return #holds>0
+	--return #holds>0 or #lines>0
 end
 
 function GetBMSTitle(steps,solo)
@@ -317,12 +327,8 @@ function GetBMSGenre(steps)
 	return title
 end
 
-function GetSongFolderName(song)
-    local folderPath = split('/', song:GetSongDir())
-    return folderPath[#folderPath-1]
-end
-
 function HasLua(song,changes)
+	if not song then song = GAMESTATE:GetCurrentSong() end
 	local parameter = GetSMParameter(song,changes)
 	if parameter ~= "" then
 		parameter = split(",",parameter)
@@ -333,9 +339,8 @@ function HasLua(song,changes)
 					if string.find(parameter[i][current],".lua",0,true) then
 						return true
 					elseif string.find(parameter[i][current],".",0,true) then else
-						local groupName = song:GetGroupName()
-						local songFolder = isOutFox(20221200) and song:GetSongFolder() or GetSongFolderName(song)
-						local checkFolder = FILEMAN:GetDirListing("/Songs/"..groupName.."/"..songFolder.."/"..parameter[i][current].."/")
+						local songFolder = song:GetSongDir()
+						local checkFolder = FILEMAN:GetDirListing(songFolder..parameter[i][current].."/")
 						for insideFiles in ivalues( checkFolder ) do
 							if string.find(insideFiles,".lua",0,true) then return true end
 						end
@@ -698,50 +703,44 @@ function HasKeysounds(Step)
 	local filePath = Step:GetFilename():lower()
 	local check = filePath:sub(-3):sub(2,2) == "m" and filePath:sub(-3):sub(1,1) ~= "s"
 	if check then else return false end
-    local file = RageFileUtil:CreateRageFile()
+	local file = RageFileUtil.CreateRageFile()
 	local ret = false
 	local count = 0
 	if file:Open(filePath,1) then
-		file:Seek(0)
-		while true do
+		while not file:AtEOF() do
 			if count >= 2 then
 				ret = true
 				break
 			elseif string.find(file:GetLine(),"#WAV[0-9A-Z]+") then
 				count = count + 1
-			elseif file:AtEOF() then
-				break
 			end
 		end
+		file:Close()
 	end
-	file:Close()
 	file:destroy()
 	return ret
 end
 
 function HasExtendedKeysounds(Step)
-    local filePath = Step:GetFilename():lower()
+	local filePath = Step:GetFilename():lower()
 	local check = filePath:sub(-3):sub(2,2) == "m" and filePath:sub(-3):sub(1,1) ~= "s"
 	if check then else return false end
-    local hasLowercase = false
-    local file = RageFileUtil:CreateRageFile()
+	local hasLowercase = false
+	local file = RageFileUtil.CreateRageFile()
 	if file:Open(filePath,1) then
-		file:Seek(0)
-		while true do
+		while not file:AtEOF() do
 			local key = file:GetLine():match("^#WAV([%w][%w])%s")
 			if key then
 				if key:match("[a-z]") then
 					hasLowercase = true
 					break
 				end
-			elseif file:AtEOF() then
-				break
 			end
 		end
+		file:Close()
 	end
-    file:Close()
-    file:destroy()
-    return hasLowercase
+	file:destroy()
+	return hasLowercase
 end
 
 function CheckNullMeasure(Step)
@@ -749,33 +748,33 @@ function CheckNullMeasure(Step)
 	local filePath = Step:GetFilename():lower()
 	local check = filePath:sub(-3):sub(2,2) == "m" and filePath:sub(-3):sub(1,1) ~= "s"
 	if check then else return false end
-    local file = RageFileUtil:CreateRageFile()
-	file:Open(filePath,1)
-	file:Seek(0)
-	local line
+	local file = RageFileUtil.CreateRageFile()
 	local ret = false
 	local checkMeasure = {}
 	local checkMeasurelength = {}
 	local checkNotes = {}
-	local maxMeasure = 0
 	local minMeasure = nil
-	while file and not file:AtEOF() do
-		line = file:GetLine()
-		if line and string.find(line,":") then
-			local currentMeasure = tonumber(line:sub(2,4))
-			if currentMeasure then
-				if not checkMeasure[currentMeasure] and string.find(line,"02:") then
-					checkMeasure[currentMeasure] = true
-					checkMeasurelength[currentMeasure] = tonumber(line:sub(8))
-				elseif not checkNotes[currentMeasure] then
-					if currentMeasure > maxMeasure then maxMeasure = currentMeasure end
-					if not minMeasure then minMeasure = currentMeasure end
-					checkNotes[currentMeasure] = true
+	local maxMeasure = 0
+	if file:Open(filePath,1) then
+		local line
+		while not file:AtEOF() do
+			line = file:GetLine()
+			if line and string.find(line,":") then
+				local currentMeasure = tonumber(line:sub(2,4))
+				if currentMeasure then
+					if not checkMeasure[currentMeasure] and string.find(line,"02:") then
+						checkMeasure[currentMeasure] = true
+						checkMeasurelength[currentMeasure] = tonumber(line:sub(8))
+					elseif not checkNotes[currentMeasure] then
+						if currentMeasure > maxMeasure then maxMeasure = currentMeasure end
+						if not minMeasure then minMeasure = currentMeasure end
+						checkNotes[currentMeasure] = true
+					end
 				end
 			end
 		end
+		file:Close()
 	end
-	file:Close()
 	file:destroy()
 	local output = {}
 	if minMeasure then
@@ -812,7 +811,7 @@ end
 function cacheStep(Song,Step)
 	if Song == nil and not isOutFoxV043() then Song = SONGMAN:GetSongFromSteps(Step) end
 
-    local chartint = 1
+	local chartint = 1
 	local currentBeat = 0
 	local currentNotes = 0
 	local chordNotes = 0
@@ -846,18 +845,15 @@ function cacheStep(Song,Step)
 	local stops = timingData:GetStops()
 	local delays = timingData:GetDelays()
 	local warps = timingData:GetWarps()
-	local IsJudgableAtBeat = false
-	local firstArrow = 0
-	local firstArrowCheck = false
+	local isJudgableAtBeat = false
 	local _,Hash = SMParser(Step,true)
 	local buffered_notes = 0
 	local buffered_sec = 0
 
 	local noteData = isOutFoxV043() and Step:GetNoteData() or Song:GetNoteData(chartint)
-	for _,v in pairs( noteData ) do
+	for _,v in ipairs( noteData ) do
 		local isStop, isDelay, isWarp = false, false, false
 		if currentBeat < v[1] then
-			if currentBeat ~= 0 and not firstArrowCheck then firstArrowCheck = true end
 			currentBeat = v[1]
 			currentNotes = 0
 			chordNotes = 0
@@ -933,20 +929,22 @@ function cacheStep(Song,Step)
 						checking = false
 					end
 
-					noteCounter[currentNotes] = noteCounter[currentNotes] + 1
-					currentSec = timingData:GetElapsedTimeFromBeat(v[1])
-					if buffered_sec > 0 then
-						buffered_notes = buffered_notes + currentNotes
+					if currentNotes <= #noteCounter then
+						noteCounter[currentNotes] = noteCounter[currentNotes] + 1
+						currentSec = timingData:GetElapsedTimeFromBeat(v[1])
+						if buffered_sec > 0 then
+							buffered_notes = buffered_notes + currentNotes
 
-						local buffered_diff = currentSec - buffered_sec
-						if buffered_diff >= 1/buffer then
-							local currentSPS = (1 / buffered_diff) * buffered_notes
-							stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
-							buffered_notes = 0
+							local buffered_diff = currentSec - buffered_sec
+							if buffered_diff >= 1/buffer then
+								local currentSPS = (1 / buffered_diff) * buffered_notes
+								stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
+								buffered_notes = 0
+								buffered_sec = currentSec
+							end
+						else
 							buffered_sec = currentSec
 						end
-					else
-						buffered_sec = currentSec
 					end
 				end
 			end
@@ -1012,17 +1010,17 @@ function cacheStep(Song,Step)
 end
 
 function getNoteType(beat)
-    if beat % (4/4) == 0 then return 4
-    elseif beat % (4/8) == 0 then return 8
-    elseif beat % (4/12) <= 0.001 then return 12
-    elseif beat % (4/16) == 0 then return 16
-    elseif beat % (4/24) <= 0.001 then return 24
-    elseif beat % (4/32) == 0 then return 32
-    elseif beat % (4/48) <= 0.001 then return 48
-    elseif beat % (4/64) == 0 then return 64
-    elseif beat % (4/96) <= 0.001 then return 96
-    elseif beat % (4/128) == 0 then return 128 end
-    return 192
+	if beat % (4/4) == 0 then return 4
+	elseif beat % (4/8) == 0 then return 8
+	elseif beat % (4/12) <= 0.001 then return 12
+	elseif beat % (4/16) == 0 then return 16
+	elseif beat % (4/24) <= 0.001 then return 24
+	elseif beat % (4/32) == 0 then return 32
+	elseif beat % (4/48) <= 0.001 then return 48
+	elseif beat % (4/64) == 0 then return 64
+	elseif beat % (4/96) <= 0.001 then return 96
+	elseif beat % (4/128) == 0 then return 128 end
+	return 192
 end
 
 function cacheStepSM(Song,Step)
@@ -1033,6 +1031,7 @@ function cacheStepSM(Song,Step)
 	local firstBeat = nil
 	local lastBeat = 0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
+	local checking = false
 	local buffered_notes = 0
 	local buffered_sec = 0
 
@@ -1087,23 +1086,25 @@ function cacheStepSM(Song,Step)
 							checking = false
 						end
 
-						local currentSec = timingData:GetElapsedTimeFromBeat(beat)
-						noteCounter[count] = noteCounter[count] + 1
-						if not firstBeat then firstBeat = beat end
-						lastBeat = beat
+						if count <= #noteCounter then
+							local currentSec = timingData:GetElapsedTimeFromBeat(beat)
+							noteCounter[count] = noteCounter[count] + 1
+							if not firstBeat then firstBeat = beat end
+							lastBeat = beat
 
-						if buffered_sec > 0 then
-							buffered_notes = buffered_notes + count
+							if buffered_sec > 0 then
+								buffered_notes = buffered_notes + count
 
-							local buffered_diff = currentSec - buffered_sec
-							if buffered_diff >= 1/buffer then
-								local currentSPS = (1 / buffered_diff) * buffered_notes
-								stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
-								buffered_notes = 0
+								local buffered_diff = currentSec - buffered_sec
+								if buffered_diff >= 1/buffer then
+									local currentSPS = (1 / buffered_diff) * buffered_notes
+									stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
+									buffered_notes = 0
+									buffered_sec = currentSec
+								end
+							else
 								buffered_sec = currentSec
 							end
-						else
-							buffered_sec = currentSec
 						end
 
 						if isEtterna("0.55") then
@@ -1192,6 +1193,7 @@ function cacheStepDWI(Song,Step)
 	local firstBeat = nil
 	local lastBeat = 0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
+	local checking = false
 	local buffered_notes = 0
 	local buffered_sec = 0
 
@@ -1244,23 +1246,25 @@ function cacheStepDWI(Song,Step)
 							checking = false
 						end
 
-						local currentSec = timingData:GetElapsedTimeFromBeat(beat)
-						noteCounter[count] = noteCounter[count] + 1
-						if not firstBeat then firstBeat = beat end
-						lastBeat = beat
+						if count <= #noteCounter then
+							local currentSec = timingData:GetElapsedTimeFromBeat(beat)
+							noteCounter[count] = noteCounter[count] + 1
+							if not firstBeat then firstBeat = beat end
+							lastBeat = beat
 
-						if buffered_sec > 0 then
-							buffered_notes = buffered_notes + count
+							if buffered_sec > 0 then
+								buffered_notes = buffered_notes + count
 
-							local buffered_diff = currentSec - buffered_sec
-							if buffered_diff >= 1/buffer then
-								local currentSPS = (1 / buffered_diff) * buffered_notes
-								stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
-								buffered_notes = 0
+								local buffered_diff = currentSec - buffered_sec
+								if buffered_diff >= 1/buffer then
+									local currentSPS = (1 / buffered_diff) * buffered_notes
+									stepsPerSec[currentSPS] = (stepsPerSec[currentSPS] or 0) + 1
+									buffered_notes = 0
+									buffered_sec = currentSec
+								end
+							else
 								buffered_sec = currentSec
 							end
-						else
-							buffered_sec = currentSec
 						end
 
 						if isEtterna("0.55") then
@@ -1340,12 +1344,12 @@ function cacheStepDWI(Song,Step)
 end
 
 local function orderedIndex(t)
-    local orderedIndex = {}
-    for key in pairs(t) do
-        table.insert(orderedIndex,key)
-    end
-    table.sort(orderedIndex)
-    return orderedIndex
+	local orderedIndex = {}
+	for key in pairs(t) do
+		table.insert(orderedIndex,key)
+	end
+	table.sort(orderedIndex)
+	return orderedIndex
 end
 
 function cacheStepBMS(Song,Step)
@@ -1357,6 +1361,7 @@ function cacheStepBMS(Song,Step)
 	local firstBeat = nil
 	local lastBeat = lastHold or 0
 	local currentBPM,checkBPM,checkCount,maxBPM = 0,0,0,0
+	local checking = false
 	local buffered_notes = 0
 	local buffered_sec = 0
 
@@ -1552,15 +1557,15 @@ function LoadFromCache(Song,Step,key)
 end
 
 function QuickLoadStepCache()
-	if stepCache ~= {} then return end
+	if next(stepCache) ~= nil then return end
 	if FILEMAN:DoesFileExist("/Cache/StepCache.db9") then
 		stepCache = IniFile.ReadFile("/Cache/StepCache.db9")
 		local added = 0
 		for file in ivalues(FILEMAN:GetDirListing("/Cache/Steps/")) do
 			if file:sub(-4) == ".db9" then
-				if stepCache[file] then else
+				if stepCache["Cache/Steps/"..file] then else
 					added = added + 1
-					stepCache[file] = LoadModule("Config.LoadAll.lua")("/Cache/Steps/"..file)
+					stepCache["Cache/Steps/"..file] = LoadModule("Config.LoadAll.lua")("/Cache/Steps/"..file)
 				end
 			end
 		end
@@ -1568,7 +1573,7 @@ function QuickLoadStepCache()
 	else
 		for file in ivalues(FILEMAN:GetDirListing("/Cache/Steps/")) do
 			if file:sub(-4) == ".db9" then
-				stepCache[file] = LoadModule("Config.LoadAll.lua")("/Cache/Steps/"..file)
+				stepCache["Cache/Steps/"..file] = LoadModule("Config.LoadAll.lua")("/Cache/Steps/"..file)
 			end
 		end
 		QuickSaveStepCache()
@@ -1596,7 +1601,7 @@ function GetMinSecondsToStep()
 		if BPMS ~= "" then firstBpm = tonumber(split('=',split(',', BPMS)[1])[2]) or 60 end
 
 		local OFFSET = GetSMParameter(song,"OFFSET")
-		if OFFSET ~= "" then smOffset = OFFSET end
+		if OFFSET ~= "" then smOffset = tonumber(OFFSET) or 0 end
 
 		local BGCHANGES = GetSMParameter(song,"BGCHANGES")
 		if BGCHANGES ~= "" then
@@ -1706,7 +1711,7 @@ function getAllTheBPMs(song,steps,BPMtype)
 		bpms[3] = 0
 	elseif BPMtype == 2 then
 		local usesStepCache = UsesStepCache()
-		local trueBPM = usesStepCache and tonumber(LoadFromCache(song,steps,"TrueMaxBPM")) or -1
+		local trueBPM = usesStepCache and tonumber(LoadFromCache(song,steps,"TrueMaxBPM") or -1) or -1
 		if usesStepCache and trueBPM >= 0 then
 			bpms = steps:GetTimingData():GetActualBPM()
 			bpms[3]=trueBPM
@@ -1753,7 +1758,7 @@ function getCalculatedDifficulty(Step)
 	local stepType = split("_",Step:GetStepsType())
 	local stepSum = usesStepCache and 0 or math.round(Step:GetRadarValues(GAMESTATE:GetMasterPlayerNumber()):GetValue('RadarCategory_TapsAndHolds') / totalSeconds * getColumnsPerPlayer(stepType[2],stepType[3],true) / 2)
 
-	if totalSeconds < 0 then
+	if totalSeconds <= 0 then
 		totalSeconds = Song:GetLastSecond() - Song:GetFirstSecond()
 		stepCounter = {}
 		stepSum = math.round(Step:GetRadarValues(GAMESTATE:GetMasterPlayerNumber()):GetValue('RadarCategory_TapsAndHolds') / totalSeconds * getColumnsPerPlayer(stepType[2],stepType[3],true) / 2)
@@ -1817,8 +1822,6 @@ function IIDXGrooveRadar(song,steps,RadarValues)
 		peak = RadarValues:GetValue('RadarCategory_Voltage')
 	else
 		local maxVoltage = tonumber(LoadFromCache(song,steps,"maxVoltage")) or 0
-		local chaosCount = tonumber(LoadFromCache(song,steps,"chaosCount")) or 0
-
 		local total = 0
 		if not VersionDateCheck(20150500) then
 			total = RadarCategory_Notes(song,steps)
@@ -1842,7 +1845,7 @@ function IIDXGrooveRadar(song,steps,RadarValues)
 	local avg_bps_OLD = song:GetLastBeat() / song:MusicLengthSeconds()
 	local avg_bps_NEW = totalBeats / totalSeconds
 
-	if totalSeconds < 0 and totalBeats < 0 then
+	if totalSeconds <= 0 and totalBeats <= 0 then
 		totalSeconds = song:GetLastSecond() - song:GetFirstSecond()
 		totalBeats = song:GetLastBeat() - song:GetFirstBeat()
 		avg_bps_NEW = totalBeats / totalSeconds
@@ -1855,7 +1858,7 @@ function IIDXGrooveRadar(song,steps,RadarValues)
 	chord = chord * song:MusicLengthSeconds() / totalSeconds
 	soflan = soflan * song:MusicLengthSeconds() / totalSeconds
 
-	return math.max(0,notes),math.max(0,peak),math.max(scratch),math.max(0,charge),math.max(0,chord),math.max(0,soflan)
+	return math.max(0,notes),math.max(0,peak),math.max(0,scratch),math.max(0,charge),math.max(0,chord),math.max(0,soflan)
 end
 
 function grooveRadar(song,steps,RadarValues)
@@ -1891,7 +1894,7 @@ function grooveRadar(song,steps,RadarValues)
 		local avg_bps_OLD = song:GetLastBeat() / song:MusicLengthSeconds()
 		local avg_bps_NEW = totalBeats / totalSeconds
 
-		if totalSeconds < 0 and totalBeats < 0 then
+		if totalSeconds <= 0 and totalBeats <= 0 then
 			totalSeconds = song:GetLastSecond() - song:GetFirstSecond()
 			totalBeats = song:GetLastBeat() - song:GetFirstBeat()
 			avg_bps_NEW = totalBeats / totalSeconds
@@ -1912,7 +1915,7 @@ function GetExtraColorThreshold()
 		["dance"] = (ThemePrefs.Get("DanceDifficultyType") or false) and 15 or 10,
 		["groove"] = (ThemePrefs.Get("DanceDifficultyType") or false) and 15 or 10,
 		["pump"] = 21,
-        ["smx"] = 26,
+		["smx"] = 26,
 		["be-mu"] = 12,
 		["beat"] = 12,
 		["po-mu"] = 42,

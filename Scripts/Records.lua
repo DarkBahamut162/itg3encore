@@ -112,14 +112,13 @@ end
 XMLdata = XMLdata or {}
 
 function LoadXML(file)
-	if not FILEMAN:DoesFileExist(file) then return {} end
-
+	if not FILEMAN:DoesFileExist(file) then return "" end
+	local configcontent = ""
 	local configfile = RageFileUtil.CreateRageFile()
-	configfile:Open(file, 1)
-
-	local configcontent = configfile:Read()
-
-	configfile:Close()
+	if configfile:Open(file, 1) then
+		configcontent = configfile:Read()
+		configfile:Close()
+	end
 	configfile:destroy()
 
 	return configcontent:gsub('[\r\t\f\v]+', '')
@@ -145,24 +144,25 @@ function XML()
 						key = nil
 						PBkey = nil
 						PBgrade = nil
-						local string = xml[i]:gsub("[<'>]+", '')
-						string = split(" ",string)
-						key = split("=",string[2])[2]
-						XMLdata[key] = {["WIFE"]=0}
+						local _string = xml[i]:gsub("[<'>]+", '')
+						_string = split(" ",_string)
+						key = split("=",_string[2])[2]
+						if not XMLdata[key] then XMLdata[key] = {} end
+						if not XMLdata[key]["WIFE"] then XMLdata[key]["WIFE"] = 0 end
 					end
 					if string.find(xml[i],"<ScoresAt") then
-						local string = xml[i]:gsub("[<'>]+", '')
-						string = split(" ",string)
-						PBkey = split("=",string[3])[2]
-						PBgrade = split("=",string[2])[2]
-						XMLdata[key]["GRADE"] = PBgrade
+						local _string = xml[i]:gsub("[<'>]+", '')
+						_string = split(" ",_string)
+						PBkey = split("=",_string[3])[2]
+						PBgrade = split("=",_string[2])[2]
+						if not XMLdata[key]["GRADE"] then XMLdata[key]["GRADE"] = PBgrade end
 					end
-					if string.find(xml[i],"<Score ") and PBkey and string.find(xml[i],PBkey) then deepRead = true end
+					if string.find(xml[i],"<Score ") and PBkey and string.find(xml[i],PBkey,1,true) then deepRead = true end
 					if deepRead then
 						if string.find(xml[i],"WifeScore") then
 							local score = xml[i]:gsub("<WifeScore>", ''):gsub("</WifeScore>", '')
-							score = tonumber(score)
-							if XMLdata[key]["WIFE"] and XMLdata[key]["WIFE"] < score or true then XMLdata[key]["WIFE"] = score end
+							score = tonumber(score) or 0
+							if XMLdata[key]["WIFE"] and XMLdata[key]["WIFE"] < score then XMLdata[key]["WIFE"] = score end
 							deepRead = false
 						end
 					end
@@ -173,7 +173,6 @@ function XML()
 end
 
 function GetSongsActualEtterna(StepsType,Difficulty)
-	local total = 0
 	local songs = SONGMAN:GetAllSongs()
 	local total = 0
 	for curSong=1,#songs do
@@ -181,7 +180,7 @@ function GetSongsActualEtterna(StepsType,Difficulty)
 		if step then
 			local key = step:GetChartKey()
 			local score = XMLdata[key] and XMLdata[key]["WIFE"] or 0
-			if step then total = total+score end
+			total = total+score
 		end
 	end
 	return total

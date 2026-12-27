@@ -6,13 +6,12 @@ function IsAutoPlayMode(check)
 	local AutoMode = ""
 	if ThemePrefs.Get("AutoPlayMode") then
 		if check then return true end
-		AutoMode = addToOutput(AutoMode,"Auto Play Mode: "..ThemePrefs.Get("AutoPlayMode"),"\n")
+		AutoMode = "Auto Play Mode: "..ThemePrefs.Get("AutoPlayMode")
 	end
 	if check then return false else return AutoMode end
 end
 
 function IsAutoStyle()
-	local AutoStyle = ""
 	if IsGame("dance") and ThemePrefs.Get("AutoStyleDance") then
 		return true
 	elseif IsGame("groove") and ThemePrefs.Get("AutoStyleGroove") then
@@ -43,7 +42,8 @@ function GetAutoPlayMode()
 		if AutoMode == "dance" then
 			return "name,Dance;style,"..split(",",GetAutoStyle())[1]..";difficulty,medium;screen,ScreenProfileLoad"
 		elseif AutoMode == "battle" then
-			return "name,Battle;style,"..split(",",GetAutoStyle())[1]..";difficulty,medium;playmode,"..split(",",GetAutoStyle())[2]..";screen,ScreenProfileLoad"
+			local cut = split(",",GetAutoStyle())
+			return "name,Battle;style,"..cut[1]..";difficulty,medium;playmode,"..cut[2]..";screen,ScreenProfileLoad"
 		elseif AutoMode == "marathon" then
 			return "name,Marathon;playmode,nonstop;style,"..split(",",GetAutoStyle())[1]..";difficulty,medium;screen,ScreenProfileLoad"
 		elseif AutoMode == "survival" then
