@@ -849,9 +849,10 @@ local function GetVerticesBPM(BPMList)
 end
 
 local function GetVerticesLife()
+    local graphW = SCREEN_HEIGHT-130
     local seconds = GAMESTATE:GetCurMusicSeconds()
     if seconds > lastSec then return life_verts end
-    local x = scale(seconds,0,lastSec,0,graphH*3.825)
+    local x = scale(seconds,0,lastSec,0,graphW)
     local y = scale(LifeMeter and LifeMeter:GetLife() or 0,0,1,0,graphH)
 
     if #life_verts >= 2 and math.abs(life_verts[#life_verts-1][1][2] - y) < 1/1000 then

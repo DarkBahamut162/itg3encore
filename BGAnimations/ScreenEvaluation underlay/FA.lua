@@ -35,10 +35,8 @@ return Def.ActorFrame{
 		InitCommand=function(self)
 			self:diffuse(PlayerColor(nil)):valign(0)
 			local multi = 1
-			if ThemePrefs.Get("ShowPercentage") then
-				if getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(PLAYER_1) and PLAYER_1 or OtherPlayer[PLAYER_1])) == 2 then multi = 0.5 else
-					self:halign(1.05):maxwidth(96):maxheight(11)
-				end
+			if getenv("SetScoreType"..pname(GAMESTATE:IsHumanPlayer(player) and player or OtherPlayer[player])) == 2 then multi = 0.5 else
+				self:halign(1.05):maxwidth(96):maxheight(11)
 			end
 			if isTopScreen("ScreenEvaluationWorkout") or isTopScreen("ScreenEvaluationCourseWorkout") then
 				self:x(player == PLAYER_1 and SCREEN_CENTER_X-58*WideScreenDiff() or SCREEN_CENTER_X+58*WideScreenDiff()):y(SCREEN_CENTER_Y+88*WideScreenDiff()):zoom(2/3*WideScreenDiff()*multi)
