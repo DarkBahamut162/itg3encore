@@ -228,7 +228,7 @@ return Def.ActorFrame{
 			local totalSongs = #songs
 			local frameStart = GetTimeSinceStart()
 			local frameBudget = 0.01
-			local useQuickload = ThemePrefs.Get("UseStepCacheQuickload") and stepCache ~= nil
+			local useQuickload = ThemePrefs.Get("UseStepCacheQuickload") and next(stepCache) ~= nil
 			local allowAutogen = isEtterna("0.55")
 
 			while checkIndex <= totalSongs do
@@ -340,7 +340,6 @@ return Def.ActorFrame{
 			local totalSongs = #stepsToCache
 			local frameStart = GetTimeSinceStart()
 			local frameBudget = 0.01
-			local useQuickload = ThemePrefs.Get("UseStepCacheQuickload") and stepCache ~= nil
 			local allowAutogen = isEtterna("0.55")
 
 			while checkIndex <= totalSongs do
