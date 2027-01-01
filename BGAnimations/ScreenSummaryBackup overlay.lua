@@ -23,6 +23,9 @@ local InputHandler = function(event)
 				end
 				SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToNextScreen")
 				SummaryBackupClear()
+				Master = {}
+				P1 = {}
+				P2 = {}
 				if isStepMania(20160400) then SCREENMAN:PlayStartSound() else SOUND:PlayOnce(THEME:GetPathS('Common',"start")) end
 			else
 				SCREENMAN:GetTopScreen():StartTransitioningScreen("SM_GoToNextScreen")
