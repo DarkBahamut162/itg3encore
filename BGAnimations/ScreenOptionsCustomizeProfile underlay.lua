@@ -3,6 +3,7 @@ local inputTypes = {"Keyboard Player","Pad Player","Controller Player"}
 local isRemote = false
 local token
 local remoteProfile = ""
+local remoteFolder = ""
 local GS_
 local state = ""
 local code = ""
@@ -29,14 +30,14 @@ local function checkSMY()
 	local remote = FILEMAN:GetDirListing("/Save/StepManiaY/RemoteProfiles/",true,true)
 	local current = path[#path-1]
 	isRemote = false
-	remoteProfile = ""
+	remoteFolder = ""
 	for folder in ivalues(remote) do
 		if FILEMAN:DoesFileExist(folder.."/kept.txt") then
 			local kept = lua.ReadFile(folder.."/kept.txt")
 			if kept == current then
 				isRemote = true
 				folder = split("/",folder)
-				remoteProfile = folder[#folder]
+				remoteFolder = folder[#folder]
 				break
 			end
 		end
@@ -52,6 +53,7 @@ local function updateCheck(profile_id)
 				code = profile.Code
 				url = profile.Url
 				err = profile.Error
+				remoteProfile = profile.DisplayName
 			end
 		end
 	end
@@ -689,7 +691,7 @@ args[#args+1] = Def.ActorFrame{
 					self:diffuse(color("#FF0000"))
 				end
 			end,
-			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,136):blend(Blend.Add):halign(1):setsize(128,128) end,
+			OnCommand=function(self) self:xy(SCREEN_WIDTH-30,136):blend(Blend.Add):halign(1):setsize(128,128) end,
 			StepManiaYChangedMessageCommand=function(self) self:queuecommand("Init"):queuecommand("On") end
 		},
 		Def.BitmapText{
@@ -700,7 +702,7 @@ args[#args+1] = Def.ActorFrame{
 		},
 		Def.BitmapText{
 			Font = "Common Normal",
-			InitCommand=function(self) self:settext(isRemote and remoteProfile or "") end,
+			InitCommand=function(self) self:settext(isRemote and (remoteProfile ~= "" and remoteProfile or remoteFolder) or "") end,
 			OnCommand=function(self) self:xy(SCREEN_WIDTH-50,154):halign(1):shadowlength(3):diffuse(Alpha(color("#FF00FF"),token and 1 or 0.5)) end,
 			StepManiaYChangedMessageCommand=function(self) self:queuecommand("Init"):queuecommand("On") end
 		}
