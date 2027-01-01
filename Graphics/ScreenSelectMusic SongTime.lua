@@ -45,7 +45,7 @@ return Def.ActorFrame{
 						local steps = GAMESTATE:GetCurrentSteps(player)
 						if steps then length[pos+1] = usesStepCache and tonumber(LoadFromCache(curSelection,steps,"TrueSeconds")) or 0 end
 						--if steps then length[pos+1] = getTrueSeconds(curSelection,steps)["TrueSeconds"] end
-						if length[pos+1] <= 0 then length[pos+1] = curSelection:GetFirstSecond() > curSelection:GetLastSecond() and 0 or (isOutFox(20211230) and steps:GetChartLength() or curSelection:GetLastSecond()-curSelection:GetFirstSecond()) end
+						if length[pos+1] <= 0 then length[pos+1] = curSelection:GetFirstSecond() > curSelection:GetLastSecond() and 0 or ((isOutFox(20211230) and steps) and steps:GetChartLength() or curSelection:GetLastSecond()-curSelection:GetFirstSecond()) end
 					end
 				else
 					local topscreen = SCREENMAN:GetTopScreen()
