@@ -1,9 +1,19 @@
 local player = ...
 assert(player,"[Graphics/_player scores] player required")
+local function avatarCheck()
+	if hasAvatar(player) then
+		return true
+	elseif hasSLAvatar(player) then
+		return true
+	else
+		return false
+	end
+end
 
+local pos = avatarCheck() and 134 or 86
 return Def.BitmapText {
 	File = "_v 26px bold shadow",
-	InitCommand=function(self) self:zoom(1/3):x(player == PLAYER_1 and 134 or -134):y(109):maxwidth(200):halign(player == PLAYER_1 and 0 or 1):valign(0):vertspacing(-6) end,
+	InitCommand=function(self) self:zoom(1/3):x(player == PLAYER_1 and pos or -pos):y(109):maxwidth(200):halign(player == PLAYER_1 and 0 or 1):valign(0):vertspacing(-6) end,
 	OnCommand=function(self) self:addx(player == PLAYER_1 and -SCREEN_WIDTH or SCREEN_WIDTH):decelerate(0.75):addx(player == PLAYER_2 and -SCREEN_WIDTH or SCREEN_WIDTH) end,
 	OffCommand=function(self) self:accelerate(0.75):addx(player == PLAYER_1 and -SCREEN_WIDTH or SCREEN_WIDTH) end,
 	BeginCommand=function(self)
