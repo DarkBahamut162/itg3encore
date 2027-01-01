@@ -1,6 +1,6 @@
 local player = ...
 assert(player,"[Graphics/_pane icons] player required")
-function avatarCheck()
+local function avatarCheck()
 	if hasAvatar(player) then
 		return getAvatar(player)
 	elseif hasSLAvatar(player) then
