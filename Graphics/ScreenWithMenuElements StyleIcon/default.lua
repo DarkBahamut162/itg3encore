@@ -16,8 +16,8 @@ if GameModeEnabled() then
 			Texture = THEME:GetPathG("ScreenWithMenuElements","StyleIcon/"..GAMESTATE:GetCurrentGame():GetName().."/"..StylePosition),
 			InitCommand=function(self)
 				self:addy(-3):shadowcolor(color("#000000")):shadowlengthx(0):shadowlengthy(2)
-				if not players[PLAYER_1] then self:cropleft(0.5) end
-				if not players[PLAYER_2] then self:cropright(0.5) end
+				if not players[PLAYER_1] and not isDouble() then self:cropleft(0.5) end
+				if not players[PLAYER_2] and not isDouble() then self:cropright(0.5) end
 			end
 		}
 	}
