@@ -26,7 +26,7 @@ end
 function ResetCamera()
 	local cFOV = 90
 	if THEME:GetMetric("Common", "ScreenHeight") >= 1080 then cFOV = 91.3 end
-    return Camera:fov(cFOV):rotationy(180):rotationx(0):rotationz(0):Center():z(WideScale(300,400)):addy(10):stopeffect()
+	return Camera:fov(cFOV):rotationy(180):rotationx(0):rotationz(0):Center():z(WideScale(300,400)):addy(10):stopeffect()
 end
 
 DEDICHAR = {}
@@ -98,57 +98,57 @@ function Contains(list, x)
 end
 
 function SortList(list1,list2,value)
-    for index, x in pairs(list1) do
-        if string.match(x,value) then
-            table.insert(list2,list1[index])
-        end
-    end
+	for index, x in pairs(list1) do
+		if string.match(x,value) then
+			table.insert(list2,list1[index])
+		end
+	end
 end
 
 function ReFillList(list1,list2)
-    for index, x in pairs(list1) do
-        if not Contains(list2,list1[index]) then
-            table.insert(list2,#list2+1,list1[index])
-        end
-    end
+	for index, x in pairs(list1) do
+		if not Contains(list2,list1[index]) then
+			table.insert(list2,#list2+1,list1[index])
+		end
+	end
 end
 
 function GetAllCharacterNames()
-    local chars = {}
-    local _chars = FILEMAN:GetDirListing("/Characters/", true, false)
-    SortList(_chars,chars,"%(A%)")
-    SortList(_chars,chars,"%(X2%)")
-    SortList(_chars,chars,"%(X%)")
-    SortList(_chars,chars,"%(SN2%)")
-    SortList(_chars,chars,"%(SN%)")
-    SortList(_chars,chars,"%[PiX%]")
-    SortList(_chars,chars,"%[JB%]")
-    SortList(_chars,chars,"%[DW%]")
-    SortList(_chars,chars,"%(DDRII%)")
-    SortList(_chars,chars,"%[DDRII%]")
-    SortList(_chars,chars,"%(HP4%)")
-    SortList(_chars,chars,"%[HP4%]")
+	local chars = {}
+	local _chars = FILEMAN:GetDirListing("/Characters/", true, false)
+	SortList(_chars,chars,"%(A%)")
+	SortList(_chars,chars,"%(X2%)")
+	SortList(_chars,chars,"%(X%)")
+	SortList(_chars,chars,"%(SN2%)")
+	SortList(_chars,chars,"%(SN%)")
+	SortList(_chars,chars,"%[PiX%]")
+	SortList(_chars,chars,"%[JB%]")
+	SortList(_chars,chars,"%[DW%]")
+	SortList(_chars,chars,"%(DDRII%)")
+	SortList(_chars,chars,"%[DDRII%]")
+	SortList(_chars,chars,"%(HP4%)")
+	SortList(_chars,chars,"%[HP4%]")
 	SortList(_chars,chars,"%(HP3%)")
-    SortList(_chars,chars,"%[HP3%]")
+	SortList(_chars,chars,"%[HP3%]")
 	SortList(_chars,chars,"%(HP2%)")
-    SortList(_chars,chars,"%[HP2%]")
+	SortList(_chars,chars,"%[HP2%]")
 	SortList(_chars,chars,"%(HP1%)")
-    SortList(_chars,chars,"%[HP1%]")
+	SortList(_chars,chars,"%[HP1%]")
 	SortList(_chars,chars,"%(HP%)")
-    SortList(_chars,chars,"%[HP%]")
+	SortList(_chars,chars,"%[HP%]")
 	SortList(_chars,chars,"%(WINX%)")
-    SortList(_chars,chars,"%[WINX%]")
-    SortList(_chars,chars,"%(5th%)")
-    SortList(_chars,chars,"%(4th%)")
-    SortList(_chars,chars,"%(3rd%)")
-    SortList(_chars,chars,"%(2nd%)")
-    SortList(_chars,chars,"%(1st%)")
+	SortList(_chars,chars,"%[WINX%]")
+	SortList(_chars,chars,"%(5th%)")
+	SortList(_chars,chars,"%(4th%)")
+	SortList(_chars,chars,"%(3rd%)")
+	SortList(_chars,chars,"%(2nd%)")
+	SortList(_chars,chars,"%(1st%)")
 	SortList(_chars,chars,"%(CUSTOM%)")
-    ReFillList(_chars,chars)
-    table.remove(chars,IndexKey(chars,"DanceRepo"))
-    table.remove(chars,IndexKey(chars,"default"))
-    table.insert(chars,1,"Random")
-    return chars
+	ReFillList(_chars,chars)
+	table.remove(chars,IndexKey(chars,"DanceRepo"))
+	table.remove(chars,IndexKey(chars,"default"))
+	table.insert(chars,1,"Random")
+	return chars
 end
 
 function OptionRowCharacters()
@@ -182,8 +182,8 @@ end
 
 
 function ResolveCharacterName(pn)
-    local name = getenv("SelectCharacter"..pn)
-    return name
+	local name = getenv("SelectCharacter"..pn)
+	return name
 end
 
 function WhichRead(pn)
@@ -195,44 +195,44 @@ function WhichRead(pn)
 end
 
 function RandomCharacter(pn)
-    if ResolveCharacterName(pn) == "Random" then
-        ChoiceList = GetAllCharacterNames()
-        table.remove(ChoiceList,IndexKey(ChoiceList,"default"))
-        table.remove(ChoiceList,IndexKey(ChoiceList,"None"))
-        setenv("ChoiceRandom"..pn,ChoiceList[math.random(#ChoiceList)])
-    end
+	if ResolveCharacterName(pn) == "Random" then
+		ChoiceList = GetAllCharacterNames()
+		table.remove(ChoiceList,IndexKey(ChoiceList,"default"))
+		table.remove(ChoiceList,IndexKey(ChoiceList,"None"))
+		setenv("ChoiceRandom"..pn,ChoiceList[math.random(#ChoiceList)])
+	end
 end
 
 function GetAllDanceStagesNames()
-    local DanceStagesList = {}
-    local _DanceStagesList = FILEMAN:GetDirListing("/DanceStages/", true, false)
-    table.remove(_DanceStagesList,IndexKey(_DanceStagesList,"StageMovies"))
-    SortList(_DanceStagesList,DanceStagesList,"%(A%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(X2%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(X%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(REPLICANT%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(2014%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(SN%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(DDRII%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[DDRII%]")
-    SortList(_DanceStagesList,DanceStagesList,"%(HP4%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[HP4%]")
+	local DanceStagesList = {}
+	local _DanceStagesList = FILEMAN:GetDirListing("/DanceStages/", true, false)
+	table.remove(_DanceStagesList,IndexKey(_DanceStagesList,"StageMovies"))
+	SortList(_DanceStagesList,DanceStagesList,"%(A%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(X2%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(X%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(REPLICANT%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(2014%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(SN%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(DDRII%)")
+	SortList(_DanceStagesList,DanceStagesList,"%[DDRII%]")
+	SortList(_DanceStagesList,DanceStagesList,"%(HP4%)")
+	SortList(_DanceStagesList,DanceStagesList,"%[HP4%]")
 	SortList(_DanceStagesList,DanceStagesList,"%(HP3%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[HP3%]")
+	SortList(_DanceStagesList,DanceStagesList,"%[HP3%]")
 	SortList(_DanceStagesList,DanceStagesList,"%(HP2%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[HP2%]")
+	SortList(_DanceStagesList,DanceStagesList,"%[HP2%]")
 	SortList(_DanceStagesList,DanceStagesList,"%(HP1%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[HP1%]")
+	SortList(_DanceStagesList,DanceStagesList,"%[HP1%]")
 	SortList(_DanceStagesList,DanceStagesList,"%(HP%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[HP%]")
+	SortList(_DanceStagesList,DanceStagesList,"%[HP%]")
 	SortList(_DanceStagesList,DanceStagesList,"%(WINX%)")
-    SortList(_DanceStagesList,DanceStagesList,"%[WINX%]")
-    SortList(_DanceStagesList,DanceStagesList,"%(YA%)")
-    SortList(_DanceStagesList,DanceStagesList,"%(CUSTOM%)")
-    table.insert(DanceStagesList,1,"OFF")
-    table.insert(DanceStagesList,2,"DEFAULT")
-    table.insert(DanceStagesList,3,"RANDOM")
-    return DanceStagesList
+	SortList(_DanceStagesList,DanceStagesList,"%[WINX%]")
+	SortList(_DanceStagesList,DanceStagesList,"%(YA%)")
+	SortList(_DanceStagesList,DanceStagesList,"%(CUSTOM%)")
+	table.insert(DanceStagesList,1,"OFF")
+	table.insert(DanceStagesList,2,"DEFAULT")
+	table.insert(DanceStagesList,3,"RANDOM")
+	return DanceStagesList
 end
 
 function SelectDanceStage()

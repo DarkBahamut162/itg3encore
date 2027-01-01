@@ -68,12 +68,12 @@ end
 function DifficultyToColor( dc )
 	if not string.find(dc, "_") then dc = "Difficulty_"..dc end
 	local colors = {
-		["Difficulty_Beginner"]	= CustomDifficultyToColor("Beginner"),
-		["Difficulty_Easy"]		= CustomDifficultyToColor("Easy"),
+		["Difficulty_Beginner"]		= CustomDifficultyToColor("Beginner"),
+		["Difficulty_Easy"]			= CustomDifficultyToColor("Easy"),
 		["Difficulty_Medium"]		= CustomDifficultyToColor("Medium"),
-		["Difficulty_Hard"]		= CustomDifficultyToColor("Hard"),
+		["Difficulty_Hard"]			= CustomDifficultyToColor("Hard"),
 		["Difficulty_Challenge"]	= CustomDifficultyToColor("Challenge"),
-		["Difficulty_Edit"]		= CustomDifficultyToColor("Edit"),
+		["Difficulty_Edit"]			= CustomDifficultyToColor("Edit"),
 
 		["Difficulty_Freestyle"]	= CustomDifficultyToColor("Freestyle"),
 		["Difficulty_HalfDouble"]	= CustomDifficultyToColor("HalfDouble"),
@@ -96,8 +96,8 @@ function TapNoteScoreToColor( tns )
 end
 
 function JudgmentCircle(radius,percents)
-    local numPoints = 360
-    local angleIncrement = (2 * math.pi) / numPoints
+	local numPoints = 360
+	local angleIncrement = (2 * math.pi) / numPoints
 	local vertices = {}
 
 	local colors = {color("#7BE8FF"),color("#FFA959"),color("#67FF19"),color("#D366FF"),color("#FF7149"),color("#FF0808"),color("#404040")}
@@ -105,19 +105,17 @@ function JudgmentCircle(radius,percents)
 	local currentPoint = 0
 	local currentPercent = percents[1]
 	local position = 1
-	local prevX = 0
+	local prevX = radius
 	local prevY = 0
 
-	for i = 0, numPoints do
+	for i = 1, numPoints do
 		local angle = i * angleIncrement
 		local pointX = radius * math.cos(angle)
 		local pointY = radius * math.sin(angle)
 		currentPoint = i / 3.6
-		if currentPoint >= currentPercent then
-			while currentPoint >= currentPercent do
-				position = position + 1
-				currentPercent = currentPercent + (percents[position] or 100)
-			end
+		while currentPoint > currentPercent do
+			position = position + 1
+			currentPercent = currentPercent + (percents[position] or 100)
 		end
 
 		vertices[#vertices+1] = { {0, 0, 0}, #percents == 7 and colorsFA[position] or colors[position] }

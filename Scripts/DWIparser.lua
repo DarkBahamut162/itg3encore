@@ -3,25 +3,28 @@ local function GetSimfileString(steps)
 	if not filename or filename == "" then return end
 
 	local filetype = filename:match("[^.]+$"):lower()
-	if not filetype=="dwi" then return end
+	if filetype ~= "dwi" then return end
 
 	local f = RageFileUtil.CreateRageFile()
 	local contents
 
-	if f:Open(filename, 1) then contents = f:Read() end
+	if f:Open(filename, 1) then
+		contents = f:Read()
+		f:Close()
+	end
 
 	f:destroy()
 
 	return contents:gsub('[\r\t\f\v ]+', '')
 end
 
-local function MinimizeChart(chartString,solo,check)
+local function MinimizeChart(chartString,solo,double)
 	local function MinimizeMeasure(measure)
 		local minimal = false
 		local check = solo and "000000" or "0000"
 		if double then check = check..check end
 
-		while not minimal and #measure % 2 == 0 do
+		while not minimal and #measure > 0 and #measure % 2 == 0 do
 			local allZeroes = true
 			for i=2, #measure, 2 do
 				if measure[i] ~= check then
@@ -42,8 +45,6 @@ local function MinimizeChart(chartString,solo,check)
 	end
 
 	local new = {}
-
-	table.remove(chartString, 1)
 	for measure in ivalues(chartString) do
 		new[#new+1] = MinimizeMeasure(measure)
 	end
@@ -88,13 +89,11 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Meter
 		local index3 = string.find(SimfileString,";")
 		SimfileString = SimfileString:sub(1,index3)
 	end
-	local counter = 0
 	local solo = STEPSTYPE == "SOLO"
 	local double = false
 	for measure,line in ipairs(split("\n",SimfileString)) do
 		local currentMeasure = {}
-		if string.find(";",line) then break elseif measure == 1 then elseif string.find(":",line) then double = true else
-			counter = counter + 1
+		if string.find(line,";",1,true) then break elseif measure == 1 then elseif string.find(line,":",1,true) then double = true else
 			local jump = false
 			local hold = false
 			local jumpCounter = 0
@@ -160,8 +159,8 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Meter
 						if jumpCounter == 2 and not hold then
 							local t = currentMeasure[#currentMeasure]
 							local total = ""
-							for i = 1, #t do
-								if t:sub(i,i) == "1" or temp:sub(i,i) == "1" then
+							for _ = 1, #t do
+								if t:sub(_,_) == "1" or temp:sub(_,_) == "1" then
 									total=total.."1"
 								else
 									total=total.."0"
@@ -172,12 +171,12 @@ local function GetSimfileChartString(SimfileString, StepsType, Difficulty, Meter
 						elseif hold then
 							local t = currentMeasure[#currentMeasure]
 							local total = ""
-							for i = 1, #t do
-								if t:sub(i,i) == "1" and temp:sub(i,i) == "1" then
+							for _ = 1, #t do
+								if t:sub(_,_) == "1" and temp:sub(_,_) == "1" then
 									total=total.."2"
-								elseif t:sub(i,i) == "2" and temp:sub(i,i) == "0" then
+								elseif t:sub(_,_) == "2" and temp:sub(_,_) == "0" then
 									total=total.."2"
-								elseif t:sub(i,i) == "1" and temp:sub(i,i) == "0" then
+								elseif t:sub(_,_) == "1" and temp:sub(_,_) == "0" then
 									total=total.."1"
 								else
 									total=total.."0"
@@ -245,10 +244,10 @@ function DWIParser(steps)
 	difficulty = difficulty[#difficulty]:lower()
 
 	local meter = steps:GetMeter()
-    local simfileString = GetSimfileString( steps )
+	local simfileString = GetSimfileString( steps )
 
-    if simfileString then
-        local chartString = GetSimfileChartString(simfileString, stepsType, difficulty, meter)
-        if chartString ~= nil then return chartString end
-    end
+	if simfileString then
+		local chartString = GetSimfileChartString(simfileString, stepsType, difficulty, meter)
+		if chartString ~= nil then return chartString end
+	end
 end

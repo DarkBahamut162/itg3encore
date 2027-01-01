@@ -1178,7 +1178,11 @@ function Time(time,ms,min)
 	if not ms then time = math.round(time,2) end
 	local minus = time < 0
 	if min then time = math.abs(time) else time = math.max(0,time) end
-	return ((minus and min) and "-" or "")..math.floor(time/60)..":"..string.format(ms and "%05.2f" or "%02.0f",ms and math.floor(time%60*100)/100 or math.floor(time%60))
+	if time > 3600 then
+		return math.floor(time/3600)..":"..math.floor(time/60%60)..":"..string.format(ms and "%05.2f" or "%02.0f",ms and math.floor(time%60*100)/100 or math.floor(time%60))
+	else
+		return ((minus and min) and "-" or "")..math.floor(time/60)..":"..string.format(ms and "%05.2f" or "%02.0f",ms and math.floor(time%60*100)/100 or math.floor(time%60))
+	end
 end
 
 function TotalTime(time)

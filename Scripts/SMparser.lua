@@ -40,7 +40,10 @@ local function GetSimfileString(steps)
 	local f = RageFileUtil.CreateRageFile()
 	local contents
 
-	if f:Open(filename,1) then contents = f:Read() end
+	if f:Open(filename,1) then
+		contents = f:Read()
+		f:Close()
+	end
 
 	f:destroy()
 

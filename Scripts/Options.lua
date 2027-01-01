@@ -177,7 +177,11 @@ function StepsTypeSingle()
 	elseif IsGame("popn") then
 		return {"StepsType_Pnm_Five","StepsType_Pnm_Nine"}
 	elseif IsGame("techno") then
-		return {"StepsType_Techno_Single4","StepsType_Techno_Single5","StepsType_Techno_Single8","StepsType_Techno_Single9"}
+		if isOutFox(20210300) then
+			return {"StepsType_Techno_Single4","StepsType_Techno_Single5","StepsType_Techno_Single8","StepsType_Techno_Single9"}
+		else
+			return {"StepsType_Techno_Single4","StepsType_Techno_Single5","StepsType_Techno_Single8"}
+		end
 	end
 	return false
 end
@@ -204,7 +208,11 @@ function StepsTypeDouble()
 	elseif IsGame("popn") then
 		return {nil,nil}
 	elseif IsGame("techno") then
-		return {"StepsType_Techno_Double4","StepsType_Techno_Double5","StepsType_Techno_Double8","StepsType_Techno_Double9"}
+		if isOutFox(20210300) then
+			return {"StepsType_Techno_Double4","StepsType_Techno_Double5","StepsType_Techno_Double8","StepsType_Techno_Double9"}
+		else
+			return {"StepsType_Techno_Double4","StepsType_Techno_Double5","StepsType_Techno_Double8"}
+		end
 	end
 	return false
 end
@@ -241,10 +249,10 @@ function SongMods(part)
 	if part == nil or part == 2 then options = addToOutput(options,"12"..(isITGmania(20240317) and ",12ITG" or "")..",13,14,7,BGC,M,A,15",",") end
 	if part == nil or part == 3 then
 		options = addToOutput(options,"19,28,30,S,EB,CC,CF,25",",")
-		if isITGmania(20250327) then add2 = addToOutput(add2,",HLT",",") end
-		if isITGmania(20220612) then add2 = addToOutput(add2,",DTW",",") end
-		if isITGmania(20240307) then add2 = addToOutput(add2,",BB",",") end
-		if isOutFox(20211200) then add2 = addToOutput(add2,",BBO",",") end
+		if isITGmania(20250327) then add2 = addToOutput(add2,",HLT","") end
+		if isITGmania(20220612) then add2 = addToOutput(add2,",DTW","") end
+		if isITGmania(20240307) then add2 = addToOutput(add2,",BB","") end
+		if isOutFox(20211200) then add2 = addToOutput(add2,",BBO","") end
 		options = addToOutput(options,"20,"..add.."P,PF,29,21"..add2..",33",",")
 	end
 
@@ -257,8 +265,9 @@ function SongMods(part)
 		end
 		if isVS() then
 			if part == nil or part == 3 then options = addToOutput(options,"28,21"..add2..",33",",") end
+		else
+			if part == nil or part == 3 then options = addToOutput(options,"28,S,EB,CC,CF,20,"..add.."P,PF,29,21"..add2..",33",",") end
 		end
-		if part == nil or part == 3 then options = addToOutput(options,"28,S,EB,CC,CF,20,"..add.."P,PF,29,21"..add2..",33",",") end
 	end
 
 	if DoesDanceRepoExist() and (part == nil or part == 4) then
@@ -266,6 +275,7 @@ function SongMods(part)
 	end
 
 	if part == nil or part == 1 then
+		options = addToOutput(options,"SR",",")
 		if isOutFoxV(20230624) then options = addToOutput(options,"27",",") end
 		options = addToOutput(options,"24,16",",")
 	end
@@ -333,6 +343,7 @@ function TitleMenu()
 		if ThemePrefs.Get("AllowFitness") then output = addToOutput(output,"05",",") end
 		if ThemePrefs.Get("AllowEdit") then output = addToOutput(output,"07",",") end
 	end
+	--output = addToOutput(output,"98",",")
 	if isStepManiaY() then
 		output = addToOutput(output,"DownloadSMY",",")
 	elseif isITGmania() and NETWORK:IsUrlAllowed("https://stepmaniaonline.net/api/packs") then
@@ -344,16 +355,16 @@ end
 
 local function LoadUserPref(pn, option, default)
 	if not PROFILEMAN:IsPersistentProfile(pn) then return default end
-    local f = RageFileUtil.CreateRageFile()
-    local output = default
+	local f = RageFileUtil.CreateRageFile()
+	local output = default
 	local file = PROFILEMAN:GetProfileDir('ProfileSlot_Player'..pn:sub(-1))..'UserPrefs/'..THEME:GetCurThemeName()..'/'..option
-    if f:Open(file, 1) then
+	if f:Open(file, 1) then
 		output = f:GetLine()
-        f:Close()
-    end
-    f:destroy()
+		f:Close()
+	end
+	f:destroy()
 
-    return output
+	return output
 end
 
 function LoadUserPrefB(pn, option, default)
@@ -374,13 +385,13 @@ end
 
 local function SaveUserPref(pn, option, value)
 	if not PROFILEMAN:IsPersistentProfile(pn) then return value end
-    local f = RageFileUtil.CreateRageFile()
+	local f = RageFileUtil.CreateRageFile()
 	local file = PROFILEMAN:GetProfileDir('ProfileSlot_Player'..pn:sub(-1))..'UserPrefs/'..THEME:GetCurThemeName()..'/'..option
-    if f:Open(file, 2) then
+	if f:Open(file, 2) then
 		f:Write(tostring(value))
-        f:Close()
-    end
-    f:destroy()
+		f:Close()
+	end
+	f:destroy()
 
 	return value
 end
@@ -612,7 +623,7 @@ function OptionFlare()
 end
 
 function OptionOrientation()
-	function AvailableArrowDirections()
+	local function AvailableArrowDirections()
 		local dirs = { "Normal", "Left", "Right", "Upside-Down" }
 		if GAMESTATE:GetNumPlayersEnabled() == 1 then dirs[#dirs+1] = "Centered" end
 		return dirs
@@ -627,7 +638,7 @@ function OptionOrientation()
 		Choices = AvailableArrowDirections(),
 		LoadSelections = function(self, list, pn)
 			local selected = getenv("Rotation"..pname(pn))
-			if selected and selected ~= 0 and #self.Choices <= selected then
+			if selected and selected ~= 0 and selected <= #self.Choices then
 				list[selected] = true
 			else
 				list[1] = true
@@ -736,7 +747,7 @@ function OptionMovePlayerfieldStats()
 end
 
 function OptionSetScoreType()
-	function GetScoreTypes(etterna)
+	local function GetScoreTypes(etterna)
 		if etterna or (not etterna and (isOutFox(20210300) and GAMESTATE:GetCurrentGame():CountNotesSeparately())) then
 			return { "Score","Percent","EX","SN2","A","IIDX","POPN","Additive","Subtractive" }
 		else
@@ -786,7 +797,7 @@ function OptionSetScoreType()
 end
 
 function OptionErrorBar()
-	function Range()
+	local function Range()
 		if isOpenDDR() then
 			return { "Off","Fantastic","Excellent","Great","Decent","Miss","Show ms" }
 		else
@@ -853,14 +864,14 @@ function OptionDisableTimingWindow()
 end
 
 function NumberToBits(num,bits)
-    bits = bits or math.max(1, select(2, math.frexp(num)))
-    local t = {}    
-    for b = bits, 1, -1 do
-        t[b] = math.fmod(num, 2)
-        num = math.floor((num - t[b]) / 2)
+	bits = bits or math.max(1, select(2, math.frexp(num)))
+	local t = {}
+	for b = bits, 1, -1 do
+		t[b] = math.fmod(num, 2)
+		num = math.floor((num - t[b]) / 2)
 		t[b] = t[b] == 1
-    end
-    return t
+	end
+	return t
 end
 
 function OptionShowColumnCues()
@@ -889,7 +900,7 @@ function OptionShowColumnCues()
 end
 
 function OptionShowColumnFlashes()
-	function Range()
+	local function Range()
 		if isOpenDDR() then
 			return { "Miss","Decent","Great","Excellent","Fantastic" }
 		else
@@ -956,7 +967,7 @@ function OptionBeatBarsOutFox()
 end
 
 function OptionRowScreenFilter()
-	function getPercentValues()
+	local function getPercentValues()
 		local temp = ""
 		for i=0,10 do
 			temp = temp .. (i*10) .. "%"
@@ -975,7 +986,7 @@ function OptionRowScreenFilter()
 		Choices = getPercentValues(),
 		LoadSelections = function(self, list, pn)
 			local filterValue = getenv("ScreenFilter"..pname(pn)) or 0
-			local val = filterValue*10+1
+			local val = math.round(filterValue*10)*10+1
 			list[val] = true
 		end,
 		SaveSelections = function(self, list, pn)
@@ -1369,8 +1380,8 @@ function OptionIIDXBeam()
 		SelectType = "SelectOne",
 		OneChoiceForAllPlayers = false,
 		ExportOnChange = false,
-		Values = { "none", "default", "orange", "pink", "monochrome", "onlyonebeam", "copula", "cannonballers", "heroicverse", "bistrover", "fresnelbeam", "resident", "epolis", "pinkycrush", "sparkleshower", "random" },
-		Choices = { "None", "Default", "Orange", "Pink", "Monochrome", "Only One Beam", "Copula", "Cannon Ballers", "Heroic Verse", "Bistrover", "Fresnel Beam", "Resident", "Epolis", "Pinky Crush", "Sparkle Shower", "Random" },
+		Values = { "none", "default", "orange", "pink", "monochrome", "lightning", "onlyonebeam", "copula", "cannonballers", "heroicverse", "bistrover", "fresnelbeam", "resident", "epolis", "pinkycrush", "sparkleshower", "random" },
+		Choices = { "None", "Default", "Orange", "Pink", "Monochrome", "Lightning", "Only One Beam", "Copula", "Cannon Ballers", "Heroic Verse", "Bistrover", "Fresnel Beam", "Resident", "Epolis", "Pinky Crush", "Sparkle Shower", "Random" },
 		LoadSelections = function(self, list, pn)
 			for i=1,#list do
 				list[i] = getenv("IIDXBeam"..pname(pn)) == self.Values[i]
@@ -1585,7 +1596,7 @@ function OptionIIDXTurntable()
 		SelectType = "SelectOne",
 		OneChoiceForAllPlayers = false,
 		ExportOnChange = false,
-		Values = { "_default", "_tran", "_jojo", "_delta", "_orangedisc", "_distorted", "_gold", "_troopers", "_empress", "_sirius", "_resortanthem", "_lincle", "_tricoro", "_spada", "_shakunetsu", "_onlyonerecord", "_pendual", "_copula", "_sinobuz", "_cannonballers", "_rootage", "_heroicverse", "_casthour", "_resident", "_strawberry", "_epolis", "_pinkycrush", "sparkleshower", "random" },
+		Values = { "_default", "_tran", "_jojo", "_delta", "_orangedisc", "_distorted", "_gold", "_troopers", "_empress", "_sirius", "_resortanthem", "_lincle", "_tricoro", "_spada", "_shakunetsu", "_onlyonerecord", "_pendual", "_copula", "_sinobuz", "_cannonballers", "_rootage", "_heroicverse", "_casthour", "_resident", "_strawberry", "_epolis", "_pinkycrush", "_sparkleshower", "random" },
 		Choices = { "Default", "Tran", "Jojo", "Delta", "Orange Disc", "Distorted", "Gold", "Dj Troopers", "Empress", "Sirius", "Resort Anthem", "Lincle", "Tricoro", "Spada", "Shakunetsu", "Only One Record", "Pendual", "Copula", "Sinobuz", "Cannon Ballers", "Rootage", "Heroic Verse", "CastHour", "Resident", "Strawberry", "Epolis", "Pinky Crush", "Sparkle Shower", "Random" },
 		LoadSelections = function(self, list, pn)
 			for i=1,#list do
@@ -1680,10 +1691,6 @@ function OptionGreenNumber()
 end
 
 function ScreenAfterPlayerOptions(part)
-	local p1 = part==2 or part==3 or part==4
-	local p2 = part==2 or part==3 or part==4
-	local p3 = part==2 or part==3 or part==4
-	local p4 = part==2 or part==3 or part==4
 	local choices = { "Gameplay", "SelectMusic" }
 	local values = {}
 	if part ~= 1 then choices[#choices+1] = "Options1" end
@@ -1769,7 +1776,7 @@ function DisplayCustomModifiersText(pn)
 
 	if getenv("Effect"..pname(pn)) == 6 then output = addToOutput(output,"Wag",", ")
 	elseif getenv("Effect"..pname(pn)) == 5 then output = addToOutput(output,"Pulse",", ")
-	elseif getenv("Effect"..pname(pn)) == 4 then output = addToOutput(output,"Bounce",", ")
+	elseif getenv("Effect"..pname(pn)) == 4 then output = addToOutput(output,"Bob",", ")
 	elseif getenv("Effect"..pname(pn)) == 3 then output = addToOutput(output,"Spin Left",", ")
 	elseif getenv("Effect"..pname(pn)) == 2 then output = addToOutput(output,"Spin Right",", ")
 	elseif getenv("Effect"..pname(pn)) == 1 then output = addToOutput(output,"Vibrate",", ") end
@@ -1778,30 +1785,30 @@ function DisplayCustomModifiersText(pn)
 	if getenv("ShowStats"..pname(pn)) and getenv("ShowStats"..pname(pn)) > 0 then
 		if GAMESTATE:GetNumPlayersEnabled() == 2 and not isDouble() then
 			if getenv("PlayerNoteGraph"..pname(pn)) > 1 then
-				output = addToOutput(output,"Show Stats",", ")
-			else
 				output = addToOutput(output,"Show Stats & NoteGraph",", ")
+			else
+				output = addToOutput(output,"Show Stats",", ")
 			end
 		elseif getenv("ShowStatsSize"..pname(pn)) == 1 then
 			if getenv("PlayerNoteGraph"..pname(pn)) > 1 then
-				output = addToOutput(output,"Show FullStats",", ")
-			else
 				output = addToOutput(output,"Show FullStats & NoteGraph",", ")
+			else
+				output = addToOutput(output,"Show FullStats",", ")
 			end
 		elseif getenv("ShowStatsSize"..pname(pn)) == 2 then
 			if getenv("PlayerNoteGraph"..pname(pn)) > 1 then
-				output = addToOutput(output,"Show MiniStats",", ")
-			else
 				output = addToOutput(output,"Show MiniStats & NoteGraph",", ")
+			else
+				output = addToOutput(output,"Show MiniStats",", ")
 			end
 		end
 	elseif getenv("PlayerNoteGraph"..pname(pn)) and getenv("PlayerNoteGraph"..pname(pn)) > 1 then
 		output = addToOutput(output,"Show NoteGraph",", ")
 	end
 
-	if getenv("ScreenFilter"..pname(pn)) and getenv("ScreenFilter"..pname(pn)) > 0 then output = addToOutput(output,"Screen Filter ("..(getenv("ScreenFilter"..pname(pn))*100).."%)",", ") end
+	if getenv("ScreenFilter"..pname(pn)) and getenv("ScreenFilter"..pname(pn)) > 0 then output = addToOutput(output,"Screen Filter ("..math.round(getenv("ScreenFilter"..pname(pn))*100).."%)",", ") end
 
-	function GetRateMod()
+	local function GetRateMod()
 		local msrate = math.round(GAMESTATE:GetSongOptionsObject("ModsLevel_Song"):MusicRate(),1)
 		if msrate == 1 then return '' else return msrate..'x Rate' end
 	end

@@ -6,6 +6,10 @@ function isRegular()
 	return isPlayMode("PlayMode_Regular")
 end
 
+function isEndless()
+	return isPlayMode("PlayMode_Endless")
+end
+
 function isNonstop()
 	return isPlayMode("PlayMode_Nonstop")
 end
@@ -57,10 +61,10 @@ function TotalPossibleStepSecondsCurrent(player)
 		end
 	end
 
-    local songoptions = GAMESTATE:GetSongOptionsObject("ModsLevel_Song")
-    if not songoptions then return fSecs end
+	local songoptions = GAMESTATE:GetSongOptionsObject("ModsLevel_Song")
+	if not songoptions then return fSecs end
 
-    return fSecs / songoptions:MusicRate()
+	return fSecs / songoptions:MusicRate()
 end
 
 function TotalPossibleStepSeconds(player)
@@ -86,7 +90,7 @@ function TotalPossibleStepSeconds(player)
 	local songoptions = GAMESTATE:GetSongOptionsObject("ModsLevel_Song")
 	if not songoptions then return fSecs end
 
-    return fSecs / songoptions:MusicRate()
+	return fSecs / songoptions:MusicRate()
 end
 
 function prepSummary()
@@ -110,7 +114,7 @@ function prepSummary()
 		"TapNoteScore_Miss"
 	}
 
-	function playerData(player)
+	local function playerData(player)
 		local Step = {}
 		local early = {
 			["TapNoteScore_W0"] = 0,
@@ -172,7 +176,6 @@ function prepSummary()
 			Step["CalcedMeter"] = calced
 		end
 		if ThemePrefs.Get("ShowSessionTime") then
-			local fail = STATSMAN:GetCurStageStats():GetPlayerStageStats(player):GetFailed()
 			local alive = STATSMAN:GetCurStageStats():GetPlayerStageStats(player).GetAliveSeconds and STATSMAN:GetCurStageStats():GetPlayerStageStats(player):GetAliveSeconds() or 0
 			
 			if alive == 0 and not STATSMAN:GetCurStageStats():GetPlayerStageStats(player).GetAliveSeconds then
@@ -290,7 +293,7 @@ function SummaryBackupCheck()
 		if P2[0] and P2[0]["TimePlayed"] then TimePlayerP2Adjust = P2[0]["TimePlayed"] end
 		if P2[0] and P2[0]["StepsPlayed"] then StepsPlayerP2Adjust = P2[0]["StepsPlayed"] end
 	end
-	if SummaryAdjust > 0 then return true else return false end
+	return SummaryAdjust > 0
 end
 
 function PacemakerLoad(player)
@@ -338,7 +341,7 @@ function PacemakerSave(player)
 		if not PROFILEMAN:IsPersistentProfile(player) then return end
 		local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 		local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-		local path = dir.."/Pacemaker/"..category..".ini"
+		local path = dir.."Pacemaker/"..category..".ini"
 
 		if PaceMaker[player] and PaceMaker[player][category] then
 			IniFile.WriteFile(path,PaceMaker[player][category])
@@ -348,12 +351,12 @@ function PacemakerSave(player)
 end
 
 local function hasPacemakerData(t)
-    return t ~= nil and next(t) ~= nil
+	return t ~= nil and next(t) ~= nil
 end
 
 function ResetPacemaker(pn)
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	if PaceMaker[pn] and hasPacemakerData(PaceMaker[pn] and PaceMaker[pn][category]) then PaceMaker[pn][category] = {} end
+	if PaceMaker[pn] and hasPacemakerData(PaceMaker[pn][category]) then PaceMaker[pn][category] = {} end
 end
 
 function PreparePacemaker(pn)
@@ -392,7 +395,7 @@ function PreparePacemaker(pn)
 
 								SPS = math.floor(SPS)
 								if PaceMaker[pn] and PaceMaker[pn][category] then
-									PaceMaker[pn][category][math.floor(SPS)]=PaceMaker[pn][category][math.floor(SPS)] or {}
+									PaceMaker[pn][category][SPS]=PaceMaker[pn][category][SPS] or {}
 									if highscore:GetPercentDP() > 0.5 then
 										local songDir = songs[s]:GetSongDir()
 										local arr = split("/",songDir)
@@ -400,7 +403,7 @@ function PreparePacemaker(pn)
 										local identifier = steps[ss]:GetHash()
 										if identifier == 0 then identifier = steps[ss]:GetMeter() end
 										songDir = arr[4].."/"..difficulty.."/"..identifier
-										PaceMaker[pn][category][math.floor(SPS)][arr[3].."/"..songDir] = highscore:GetPercentDP()
+										PaceMaker[pn][category][SPS][arr[3].."/"..songDir] = highscore:GetPercentDP()
 									end
 								end
 							end
@@ -419,7 +422,7 @@ function WIFE3Load(player)
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	local path = dir.."/WIFE3/"..category..".ini"
+	local path = dir.."WIFE3/"..category..".ini"
 
 	WIFE3[player] = {}
 	WIFE3[player][category] = {}
@@ -433,7 +436,7 @@ function WIFE3Save(player)
 	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	local path = dir.."/WIFE3/"..category..".ini"
+	local path = dir.."WIFE3/"..category..".ini"
 
 	if WIFE3[player] and WIFE3[player][category] then
 		IniFile.WriteFile(path,WIFE3[player][category])
@@ -447,7 +450,7 @@ function FAplusLoad(player)
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	local path = dir.."/FAplus/"..category..".ini"
+	local path = dir.."FAplus/"..category..".ini"
 
 	FAplus[player] = {}
 	FAplus[player][category] = {}
@@ -461,7 +464,7 @@ function FAplusSave(player)
 	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	local path = dir.."/FAplus/"..category..".ini"
+	local path = dir.."FAplus/"..category..".ini"
 
 	if FAplus[player] and FAplus[player][category] then
 		IniFile.WriteFile(path,FAplus[player][category])
@@ -475,7 +478,7 @@ function IIDXClearLoad(player)
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	local path = dir.."/IIDXClear/"..category..".ini"
+	local path = dir.."IIDXClear/"..category..".ini"
 
 	IIDXClear[player] = {}
 	IIDXClear[player][category] = {}
@@ -489,7 +492,7 @@ function IIDXClearSave(player)
 	if not PROFILEMAN:IsPersistentProfile(player) then return end
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	local category = isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
-	local path = dir.."/IIDXClear/"..category..".ini"
+	local path = dir.."IIDXClear/"..category..".ini"
 
 	if IIDXClear[player] and IIDXClear[player][category] then
 		IniFile.WriteFile(path,IIDXClear[player][category])
@@ -534,6 +537,5 @@ function POPNJudgments()
 end
 
 function forceFA(pn)
-	if isITGmaniaOnline() or isStepManiaYOnline(pn) then return true end
-	return false
+	return isITGmaniaOnline() or isStepManiaYOnline(pn)
 end

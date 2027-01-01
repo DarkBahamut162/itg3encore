@@ -89,7 +89,7 @@ local function GetMachineState()
 							difficulty = trail:GetDifficulty()
 							songLength = TrailUtil.GetTotalSeconds(trail)
 							for i=1,#artists do
-								if not string.find(artist,artists[i]) then
+								if not string.find(artist,artists[i],1,true) then
 									artist = addToOutput(artist,artists[i],", ")
 									if string.len(artist) >= 60 then
 										artist = "Various Artists"
@@ -105,7 +105,6 @@ local function GetMachineState()
 					end
 					courseMode=GAMESTATE:IsCourseMode()
 					title=SongOrCourse:GetDisplayFullTitle()
-					songLength=length
 				end
 			end
 			local pn = ToEnumShortString(player)
@@ -124,7 +123,7 @@ local function GetMachineState()
 				courseMode=GAMESTATE:IsCourseMode(),
 				gameMode=GAMESTATE:GetCurrentGame():GetName():lower(),
 				playMode=GAMESTATE:GetPlayMode(),
-				stepsType=isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")],
+				stepsType=(isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]),
 
 				title=title,
 				artist=artist,
@@ -207,8 +206,8 @@ local function DisplayLobbyState(data,actor)
 		if string.find(screenName,"ScreenGameplay") then
 			readyToUnlock = updatedData.aux.allInSameScreen and updatedData.aux.allPlayersReady
 		elseif string.find(screenName,"ScreenEvaluation") then
-			readyToUnlock = not updatedData.aux.anyInGameplay
-		elseif string.find(screenName,"ScreenEvaluation") or string.find(screenName,"ScreenSelectMusic") then
+			readyToUnlock = not updatedData.aux.anyInGameplay and updatedData.aux.allInSameScreen
+		elseif string.find(screenName,"ScreenSelectMusic") then
 			readyToUnlock = updatedData.aux.allInSameScreen
 		else
 			readyToUnlock = updatedData.aux.allPlayersReady
@@ -258,7 +257,7 @@ local function DisplayLobbyState(data,actor)
 				local SongOrCourse = data.songInfo.courseMode and SONGMAN:FindCourse(data.songInfo.songPath) or SONGMAN:FindSong(data.songInfo.songPath)
 				local wheel = topScreen:GetMusicWheel()
 				if not SongOrCourse and data.songInfo.songPath:split("/")[2] then
-					if GAMESTATE:IsCourseMode() then
+					if data.songInfo.courseMode then
 						SongOrCourse = SONGMAN:FindCourse(data.songInfo.songPath:split("/")[2])
 					else
 						SongOrCourse = SONGMAN:FindSong(data.songInfo.songPath:split("/")[2])
@@ -267,7 +266,7 @@ local function DisplayLobbyState(data,actor)
 
 				local gameCheck = data.songInfo.gameMode == GAMESTATE:GetCurrentGame():GetName():lower()
 				local playCheck = playModes[data.songInfo.playMode] == playModes[GAMESTATE:GetPlayMode()]
-				local stepsType = data.songInfo.stepsType == isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]
+				local stepsType = data.songInfo.stepsType == (isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")])
 
 				if gameCheck and playCheck and stepsType then
 					if SongOrCourse and wheel then
@@ -278,7 +277,7 @@ local function DisplayLobbyState(data,actor)
 								if trail:GetDifficulty() == data.songInfo.difficulty then chosen = trail break end
 							end
 						else
-							local availableSteps = SongOrCourse:GetStepsByStepsType(StepsTypeSingle()[GetUserPrefN("StylePosition")])
+							local availableSteps = SongOrCourse:GetStepsByStepsType(isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")])
 							for steps in ivalues(availableSteps) do
 								if steps:GetDifficulty() == data.songInfo.difficulty then chosen = steps break end
 							end
@@ -359,7 +358,7 @@ local onlineHandlerShuttingDown = false
 
 function isITGmaniaOnline()
 	if isITGmania() then
-		local onlineHandler = GetOnlineHandlerInstance()
+		onlineHandler = GetOnlineHandlerInstance()
 		if onlineHandler and onlineHandler.connected then return onlineHandler.connected end
 	end
 	return false
@@ -406,20 +405,28 @@ function CreateOnlineHandler()
 								self.connected = true
 								self.inLobby = false
 								self.errorMsg = nil
-								self:GetChild("Display"):visible(true)
+								local display = self:GetChild("Display")
+								if display then display:visible(true) end
 							elseif msgType == "Message" then
 								local response = JsonDecode(msg.data)
 								HandleResponse(response,self)
 							elseif msgType == "Close" then
 								self.inLobby = false
 								MESSAGEMAN:Broadcast("DisconnectOnline")
-								self:GetChild("Display"):GetChild("Text"):settext("")
-								self:GetChild("Display"):visible(false)
+								local display = self:GetChild("Display")
+								if display then
+									display:GetChild("Text"):settext("")
+									display:visible(false)
+								end
 							elseif msgType == "Error" then
+								self.connected = false
 								self.inLobby = false
 								self.errorMsg = msg.reason
-								self:GetChild("Display"):GetChild("Text"):settext("")
-								self:GetChild("Display"):visible(false)
+								local display = self:GetChild("Display")
+								if display then
+									display:GetChild("Text"):settext("")
+									display:visible(false)
+								end
 							end
 						end
 					}
@@ -496,7 +503,7 @@ function CreateOnlineHandler()
 							difficulty = trail:GetDifficulty()
 							length = TrailUtil.GetTotalSeconds(trail)
 							for i=1,#artists do
-								if not string.find(artist,artists[i]) then
+								if not string.find(artist,artists[i],1,true) then
 									artist = addToOutput(artist,artists[i],", ")
 									if string.len(artist) >= 60 then
 										artist = "Various Artists"
@@ -516,7 +523,7 @@ function CreateOnlineHandler()
 							courseMode=GAMESTATE:IsCourseMode(),
 							gameMode=GAMESTATE:GetCurrentGame():GetName():lower(),
 							playMode=GAMESTATE:GetPlayMode(),
-							stepsType=isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")],
+							stepsType=(isDouble() and StepsTypeDouble()[GetUserPrefN("StylePosition")] or StepsTypeSingle()[GetUserPrefN("StylePosition")]),
 							title=SongOrCourse:GetDisplayFullTitle(),
 							artist=artist,
 							difficulty=difficulty,
@@ -524,7 +531,7 @@ function CreateOnlineHandler()
 						}
 					}
 					local request = CreateRequest("selectSong",data)
-					local ret = self.socket:Send(request)
+					self.socket:Send(request)
 				end
 			end,
 			SpectateLobbyMessageCommand=function(self,params)
@@ -541,7 +548,7 @@ function CreateOnlineHandler()
 							profileName = spectator
 						}
 					}
-					data.code = params.code and params.code
+					data.code = params.code
 					data.password = params.password and params.password or ""
 					local request = CreateRequest("spectateLobby",data)
 					self.socket:Send(request)
@@ -551,7 +558,7 @@ function CreateOnlineHandler()
 				if self.connected and self.socket ~= nil then
 					self.inLobby = false
 					local data = GetMachineState()
-					data.code = params.code and params.code
+					data.code = params.code
 					data.password = params.password and params.password or ""
 					local request = CreateRequest("joinLobby",data)
 					self.socket:Send(request)
@@ -581,13 +588,19 @@ function CreateOnlineHandler()
 			DisconnectOnlineMessageCommand=function(self)
 				onlineHandlerShuttingDown = true
 				isWaiting = false
+				songSelected = false
+				startHoldTime = {["P1"]=0,["P2"]=0}
+				lastDisconnectCountdown = nil
 				if self.socket ~= nil then self.socket:Close() end
 				for player in ivalues(PlayerNumber) do SCREENMAN:set_input_redirected(player, false) end
 				self.connected = false
 				self.inLobby = false
 				self.socket = nil
-				self:GetChild("Display"):GetChild("Text"):settext("")
-				self:GetChild("Display"):visible(false)
+				local display = self:GetChild("Display")
+				if display then
+					display:GetChild("Text"):settext("")
+					display:visible(false)
+				end
 			end,
 			Def.ActorFrame{
 				Name="Display",
@@ -641,7 +654,6 @@ function CreateOnlineHandler()
 						self:settext(params.text)
 						for zoomVal=1.0,0.1,-0.05 do
 							self:zoom(zoomVal)
-							self:settext(params.text)
 							if self:GetWidth() * zoomVal <= params.width then break end
 						end
 					end

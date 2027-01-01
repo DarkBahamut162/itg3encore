@@ -85,12 +85,12 @@ function DifficultyChangingAvailable()
 	if ThemePrefs.Get("EnableGrooveStats") or isStepManiaYOnline() then
 		return false
 	else
-		return not isPlayMode('PlayMode_Endless') and not isOni() and GAMESTATE:GetSortOrder() ~= 'SortOrder_ModeMenu'
+		return not isEndless() and not isOni() and GAMESTATE:GetSortOrder() ~= 'SortOrder_ModeMenu'
 	end
 end
 
 function SelectMenuAvailable()
-	return not isPlayMode('PlayMode_Endless') and GAMESTATE:GetSortOrder() ~= 'SortOrder_ModeMenu'
+	return not isEndless() and GAMESTATE:GetSortOrder() ~= 'SortOrder_ModeMenu'
 end
 
 function ModeMenuAvailable()
@@ -1379,7 +1379,7 @@ function cacheStepBMS(Song,Step)
 	local totalChords = 0
 
 	if chords then
-		for beat in ivalues(chords) do
+		for _,beat in pairs(chords) do
 			if beat > 1 then
 				totalChords = totalChords + 1
 			end

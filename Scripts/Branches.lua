@@ -30,7 +30,6 @@ Branch.StartGame = function()
 	if GAMESTATE:GetCoinMode() == 'CoinMode_Home' then
 		if isVS() or getenv("isVS") then return "ScreenSelectNumPlayers" end
 	else
-		--if PREFSMAN:GetPreference("ShowCaution") then return "ScreenWarning" end
 		return "ScreenSelectPlayMode"
 	end
 	return "ScreenSelectStyle"
@@ -46,7 +45,7 @@ end
 
 Branch.AfterSelectStyle = function()
 	if IsNetSMOnline() then return SMOnlineScreen() end
-	if ThemePrefs.Get("EnableOnlineLobbies") and NETWORK:IsUrlAllowed("ws://syncservice.groovestats.com:1337") then return "ScreenOnlineLobbies" end
+	if ThemePrefs.Get("EnableOnlineLobbies") and isITGmania() and NETWORK:IsUrlAllowed("ws://syncservice.groovestats.com:1337") then return "ScreenOnlineLobbies" end
 	if getenv("Workout") then return "ScreenWorkoutMenu" end
 	if GAMESTATE:IsCourseMode() then return "ScreenSelectCourse"..(isFinal() and "Final" or "") end
 	if IsNetConnected() then return "ScreenNetSelectMusic" end
@@ -63,37 +62,12 @@ Branch.PostProfileSave = function()
 	if GAMESTATE:IsEventMode() then return SelectMusicOrCourse() else
 		if not isEtterna() and not GAMESTATE:IsCourseMode() and ThemePrefs.Get("TrueRounds") then
 			local songsPerPlay = PREFSMAN:GetPreference("SongsPerPlay")
-			local stagesPlayed = STATSMAN:GetStagesPlayed()
-			local totalStageNum = math.huge
-			local totalStage = { [PLAYER_1] = 0, [PLAYER_2] = 0 }
-			local LongCutoff = PREFSMAN:GetPreference("LongVerSongSeconds")
-			local MarathonCutoff = PREFSMAN:GetPreference("MarathonVerSongSeconds")
-			for player in ivalues(GAMESTATE:GetHumanPlayers()) do
-				for stage = 1, stagesPlayed do
-					local playedSS = STATSMAN:GetPlayedStageStats(stage)
-					local playerSS = playedSS:GetPlayerStageStats(player)
-					local song = playedSS:GetPlayedSongs()[1]
-					local steps = playerSS:GetPlayedSteps()[1]
-					local trueSeconds = 0
-
-					if UsesStepCache() then
-						trueSeconds = tonumber(LoadFromCache(song,steps,"TrueSeconds")) or 0
-					else
-						trueSeconds = song:GetFirstSecond() > song:GetLastSecond() and 0 or (isOutFox(20211230) and steps:GetChartLength() or song:GetLastSecond()-song:GetFirstSecond())
-					end
-
-					local IsMarathon = trueSeconds > MarathonCutoff
-					local IsLong     = trueSeconds > LongCutoff
-					local ActualSongCost = (IsMarathon and 3) or (IsLong and 2) or 1
-					totalStage[player] = totalStage[player] + ActualSongCost
-				end
-				totalStageNum = math.min(totalStageNum,totalStage[player])
-			end
+			local totalStageNum = GetTotalStageCost(false)
 			local TrueLeft = songsPerPlay-totalStageNum
-
-			if GAMESTATE:GetNumStagesLeft(GAMESTATE:GetMasterPlayerNumber()) < TrueLeft then
+			local NumStagesLeft = GAMESTATE:GetNumStagesLeft(GAMESTATE:GetMasterPlayerNumber())
+			if NumStagesLeft < TrueLeft then
 				for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
-					for i=1, math.abs(TrueLeft - GAMESTATE:GetNumStagesLeft(GAMESTATE:GetMasterPlayerNumber())) do
+					for i=1, TrueLeft - NumStagesLeft do
 						GAMESTATE:AddStageToPlayer(pn)
 					end
 				end
@@ -165,8 +139,7 @@ Branch.AfterStageInformation = function()
 end
 
 Branch.AfterGameplayWorkout = function()
-	if isNonstop() then return "ScreenEvaluationCourseWorkout" end
-	if isPlayMode("PlayMode_Endless") then return "ScreenEvaluationCourseWorkout" end
+	if isNonstop() or isEndless() then return "ScreenEvaluationCourseWorkout" end
 	return "ScreenEvaluationWorkout"
 end
 
@@ -175,7 +148,7 @@ Branch.AfterEvaluation = function()
 end
 
 Branch.AfterEvaluationWorkout = function()
-	if isPlayMode("PlayMode_Endless") then return "ScreenWorkoutMenu" end
+	if isEndless() then return "ScreenWorkoutMenu" end
 	if isITGmaniaOnline() then return "ScreenSelectMusic" end
 	if GAMESTATE:IsCourseMode() then return "ScreenSelectCourse"..(isFinal() and "Final" or "") end
 	return "ScreenSelectMusic"..(isFinal() and "Final" or "")

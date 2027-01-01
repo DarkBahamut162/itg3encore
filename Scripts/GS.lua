@@ -34,7 +34,6 @@ end
 function GrooveStatsCheck(path)
 	if path and FILEMAN:DoesFileExist(path) then
 		local contents = IniFile.ReadFile(path)
-		GS_ = {}
 		for k,v in pairs(contents["GrooveStats"]) do
 			if k == "ApiKey" then
 				if string.len(v) ~= 64 then return false end
@@ -48,85 +47,85 @@ function GrooveStatsCheck(path)
 end
 
 function RequestResponseActor_SM(name, timeout)
-    local timeout = clamp(timeout, 1.0, 59.0)
-    local path_prefix = "/Save/GrooveStats/"
+	local timeout = clamp(timeout, 1.0, 59.0)
+	local path_prefix = "/Save/GrooveStats/"
 
-    return Def.Actor{
-        InitCommand=function(self)
-            self.request_id = nil
-            self.request_time = nil
-            self.callback = nil
+	return Def.Actor{
+		InitCommand=function(self)
+			self.request_id = nil
+			self.request_time = nil
+			self.callback = nil
 			self.tocache = {}
-        end,
-        WaitCommand=function(self)
-            local Reset = function(self)
-                self.request_id = nil
-                self.request_time = nil
-                self.callback = nil
+		end,
+		WaitCommand=function(self)
+			local Reset = function(self)
+				self.request_id = nil
+				self.request_time = nil
+				self.callback = nil
 				self.tocache = {}
-            end
-            if self.request_id ~= nil then
-                local now = GetTimeSinceStart()
-                local f = RageFileUtil.CreateRageFile()
-                if f:Open(path_prefix.."responses/"..self.request_id..".json", 1) then
-                    local json_str = f:Read()
+			end
+			if self.request_id ~= nil then
+				local now = GetTimeSinceStart()
+				local f = RageFileUtil.CreateRageFile()
+				if f:Open(path_prefix.."responses/"..self.request_id..".json", 1) then
+					local json_str = f:Read()
 					local data = {}
 					if #json_str ~= 0 then
 						data = json.decode(json_str)
 					end
-                    self.callback(data)
-                    f:Close()
+					self.callback(data)
+					f:Close()
 					if self.tocache ~= {} then
 						for cache in ivalues(self.tocache) do
 							GSCaching[cache] = false
 						end
 					end
-                    Reset(self)
-                elseif now - self.request_time > timeout then
-                    self.callback(nil)
+					Reset(self)
+				elseif now - self.request_time > timeout then
+					self.callback(nil)
 					GS.IsConnected = false
 					if self.tocache ~= {} then
 						for cache in ivalues(self.tocache) do
 							GSCaching[cache] = false
 						end
 					end
-                    Reset(self)
-                end
-                f:destroy()
-            end
-            if self.request_id ~= nil then
-                self:sleep(0.5):queuecommand('Wait')
-            end
-        end,
-        [name .. "MessageCommand"]=function(self, params)
-            if not GS.Launcher and params.data["action"] ~= "ping" then return end
-            local id = nil
-            if params.data["action"] == "ping" then
-                id = "ping"
-            else
-                id = CRYPTMAN:GenerateRandomUUID()
+					Reset(self)
+				end
+				f:destroy()
+			end
+			if self.request_id ~= nil then
+				self:sleep(0.5):queuecommand('Wait')
+			end
+		end,
+		[name .. "MessageCommand"]=function(self, params)
+			if not GS.Launcher and params.data["action"] ~= "ping" then return end
+			local id = nil
+			if params.data["action"] == "ping" then
+				id = "ping"
+			else
+				id = CRYPTMAN:GenerateRandomUUID()
 				if self.tocache ~= {} then
 					for cache in ivalues(self.tocache) do
 						GSCaching[cache] = false
 					end
 				end
 				self.tocache = params.tocache or {}
-            end
+			end
 
-            local f = RageFileUtil:CreateRageFile()
-            if f:Open(path_prefix .. "requests/".. id .. ".json", 2) then
-                f:Write(json.encode(params.data))
-                f:Close()
+			local f = RageFileUtil.CreateRageFile()
+			if f:Open(path_prefix .. "requests/".. id .. ".json", 2) then
+				f:Write(json.encode(params.data))
+				f:Close()
 
 				self:stoptweening()
-                self.request_id = id
-                self.request_time = GetTimeSinceStart()
-                self.callback = params.callback
-                self:sleep(0.5):queuecommand('Wait')
-            end
-            f:destroy()
-        end
-    }
+				self.request_id = id
+				self.request_time = GetTimeSinceStart()
+				self.callback = params.callback
+				self:sleep(0.5):queuecommand('Wait')
+			end
+			f:destroy()
+		end
+	}
 end
 
 function RequestResponseActor()
@@ -281,17 +280,15 @@ function NewSessionRequestProcessor(res)
 	GS.Status = nil
 
 	if res.error or res.statusCode ~= 200 then
-		local error = res.error and ToEnumShortString(res.error) or nil
+		local err = res.error and ToEnumShortString(res.error) or nil
 		local text = "Error"
-		if error == "Timeout" then
+		if err == "Timeout" then
 			text = "Timed Out"
-		elseif error or (res.statusCode ~= nil and res.statusCode ~= 200) then
-			if error == "Blocked" then
+		elseif err or (res.statusCode ~= nil and res.statusCode ~= 200) then
+			if err == "Blocked" then
 				text = "Access to GrooveStats Host Blocked"
-			elseif error == "CannotConnect" then
+			elseif err == "CannotConnect" then
 				text = "Machine Offline"
-			elseif error == "Timeout" then
-				text = "Request Timed Out"
 			else
 				text = "Failed to Load"
 			end
@@ -325,12 +322,12 @@ function LoadGrooveStatsIni(player)
 	local dir = PROFILEMAN:GetProfileDir("ProfileSlot_Player"..player:sub(-1))
 	if not dir or #dir == 0 then return end
 	local path = dir .. "GrooveStats.ini"
-    if not GS[player] then GS[player] = {} end
+	if not GS[player] then GS[player] = {} end
 
 	if not FILEMAN:DoesFileExist(path) then
-        GS[player].ApiKey = ""
-        GS[player].Username = ""
-        GS[player].IsPadPlayer = false
+		GS[player].ApiKey = ""
+		GS[player].Username = ""
+		GS[player].IsPadPlayer = false
 		IniFile.WriteFile(path, {
 			["GrooveStats"]={
 				["ApiKey"]="",
@@ -415,7 +412,7 @@ function ValidForGrooveStats(player,checkAUTO)
 	}
 	local TimingWindows = { "W1", "W2", "W3", "W4", "W5", "Hold", "Mine", "Roll" }
 	local ExpectedLife = {
-         0.008,  -- Fantastics
+		 0.008,  -- Fantastics
 		 0.008,  -- Excellents
 		 0.004,  -- Greats
 		 0.000,  -- Decents
@@ -452,24 +449,24 @@ function ValidForGrooveStats(player,checkAUTO)
 
 	local TWA = isEtterna("0.55") and 0 or PREFSMAN:GetPreference("TimingWindowAdd")
 	local check = true
-    for i, window in ipairs(TimingWindows) do
+	for i, window in ipairs(TimingWindows) do
 		--Wrong TimingWindowSeconds
 		if not FloatEquals(PREFSMAN:GetPreference("TimingWindowSeconds"..window) + TWA, ExpectedWindows[i]) then check = false break end
-    end
+	end
 	valid[9] = check
 
 	check = true
-    for i, window in ipairs(LifeWindows) do
+	for i, window in ipairs(LifeWindows) do
 		--Wrong LifePercentChange
 		if not FloatEquals(THEME:GetMetric("LifeMeterBar", "LifePercentChange"..window), ExpectedLife[i]) then check = false break end
-    end
+	end
 	valid[10] = check
 
 	check = true
-    for i, window in ipairs(LifeWindows) do
+	for i, window in ipairs(LifeWindows) do
 		--Wrong PercentScoreWeight
 		if not FloatEquals(THEME:GetMetric("ScoreKeeperNormal", "PercentScoreWeight"..window), ExpectedScoreWeight[i]) then check = false break end
-    end
+	end
 	valid[11] = check
 
 	local rate = GAMESTATE:GetSongOptionsObject("ModsLevel_Song"):MusicRate() * 100
@@ -557,7 +554,7 @@ function CalculateExScore(player)
 		ex_counts["totalHolds"] = ex_counts["LetGo"] + ex_counts["MissedHeld"] + ex_counts["holdsHeld"] + ex_counts["rollsHeld"]
 		ex_counts["totalMines"] = ex_counts["minesHit"] + ex_counts["AvoidMine"]
 	end
-	total_possible = ex_counts["totalSteps"] * ExWeights["fantasticPlus"] + ex_counts["totalHolds"] * ExWeights["holdsHeld"] + math.max(0,ex_counts["totalRolls"]) * ExWeights["rollsHeld"]
+	total_possible = ex_counts["totalSteps"] * ExWeights["fantasticPlus"] + ex_counts["totalHolds"] * ExWeights["holdsHeld"]
 
 	local po = GAMESTATE:GetPlayerState(player):GetPlayerOptions("ModsLevel_Preferred")
 	if po:NoMines() then
