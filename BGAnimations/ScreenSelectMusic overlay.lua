@@ -282,6 +282,12 @@ local InputHandler = function(event)
 					SCREENMAN:GetTopScreen():Load(question)
 					SOUND:PlayMusicPart(THEME:GetPathS("ScreenStepCache","music"),0,-1,0,0,true,false)
 				elseif event.DeviceInput.button == "DeviceButton_1" then
+					local check = false
+					for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
+						check = check or specialHeld[pn]
+						specialHeld[pn] = false
+					end
+					if not check then return end 
 					if GAMESTATE:GetNumPlayersEnabled()==2 then return end
 					if GAMESTATE:GetCurrentStyle():GetName() == double then
 						GAMESTATE:SetCurrentStyle(single)
@@ -291,6 +297,12 @@ local InputHandler = function(event)
 						if isStepMania(20160400) then SCREENMAN:PlayStartSound() else SOUND:PlayOnce(THEME:GetPathS('Common',"start")) end
 					end
 				elseif event.DeviceInput.button == "DeviceButton_2" then
+					local check = false
+					for pn in ivalues(GAMESTATE:GetHumanPlayers()) do
+						check = check or specialHeld[pn]
+						specialHeld[pn] = false
+					end
+					if not check then return end 
 					if GAMESTATE:GetNumPlayersEnabled()==2 then return end
 					if GAMESTATE:GetCurrentStyle():GetName() == single then
 						GAMESTATE:SetCurrentStyle(double)
